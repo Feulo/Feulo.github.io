@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1, maximum-scale=1" name="viewport">
-    <title>Calculadora de Remunerações : Auditor Fiscal da Receita Estadual - SEFAZ-SP</title>
+    <title>Calculadora de remuneração mensal — SEFAZ/SP</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="./css/base.css?v=20261028e" rel="stylesheet">
@@ -13,7 +13,7 @@
 <body>
     <header class="col-lg-12 bg-primary p-3">
         <div class="titulo text-white text-center fs-4 fw-bold">
-            Calculadora de Remuneração - Auditor Fiscal da Receita Estadual - SEFAZ/SP
+            Calculadora de remuneração mensal — SEFAZ/SP
         </div>
     </header>
     
@@ -31,13 +31,13 @@
                         <button type="button" class="situacao-btn" data-situacao="aposentado" aria-pressed="false">Aposentado</button>
                     </div>
                     <input type="hidden" id="situacao" value="ativo">
-                    <p class="form-text d-none" id="avisoAposentado">O aposentado não recebe pro labore. O prêmio de produtividade e a participação nos resultados são os da fiscalização direta. Também não recebe auxílio refeição, Nos Conformes nem adicional de transporte. A contribuição do RPPS é de 16% sobre o valor que ultrapassa o teto do INSS.</p>
+                    <p class="form-text d-none" id="avisoAposentado">O aposentado não recebe pró-labore. O prêmio de produtividade e a participação nos resultados são os da fiscalização direta. Também não recebe auxílio refeição, Nos Conformes nem adicional de transporte. A contribuição do RPPS é de 16% sobre o valor que ultrapassa o teto do INSS.</p>
                 </div>
                 
-                <div class="subsecao fw-bold border-bottom mb-2 pb-1">Vencimentos:</div>
+                <div class="subsecao fw-bold border-bottom mb-2 pb-1">Vencimentos</div>
                 
                 <div class="form-group mb-2">
-                    <label for="cargo" class="form-label mb-1">Cargo e Nível: </label>
+                    <label for="cargo" class="form-label mb-1">Cargo e Nível</label>
                     <select id="cargo" class="form-select">
                         <option value="1">Auditor Fiscal da Receita Estadual I</option>
                         <option value="2">Auditor Fiscal da Receita Estadual II</option>
@@ -146,11 +146,11 @@
                 <div class="form-group mb-2 mt-2">
                     <label for="incorporacao" class="form-label mb-1">Valor nominal de incorporação (R$)</label>
                     <input type="number" id="incorporacao" class="form-control" min="0" step="0.01" value="0">
-                    <div class="form-text">Entre a incorporação e o pro labore, vale o maior. Esse valor entra no bruto, no abate-teto, na previdência, no IR e na base do quinquênio e da sexta-parte.</div>
+                    <div class="form-text">Entre a incorporação e o pró-labore, vale o maior. Esse valor entra no bruto, no abate-teto, na previdência, no IR e na base do quinquênio e da sexta-parte.</div>
                 </div>
                 
                 <div class="form-group mb-2 mt-2">
-                    <label for="participacaoResultados" class="form-label mb-1">Participação nos Resultados: </label>
+                    <label for="participacaoResultados" class="form-label mb-1">Participação nos Resultados</label>
                     <select id="participacaoResultados" class="form-select">
                         <option value="1">Sim</option>
                         <option value="0">Não</option>
@@ -158,12 +158,12 @@
                 </div>
 
                  <div class="form-group mb-2">
-                    <label for="icm" class="form-label mb-1">Índice de Cumprimento de Metas (ICM):</label>
+                    <label for="icm" class="form-label mb-1">Índice de Cumprimento de Metas (ICM)</label>
                     <input type="number" id="icm" class="form-control" min="0" max="100" value="94.5">
                 </div>
 				
                 <div class="form-group mb-2">
-                    <label for="tempoServico" class="form-label mb-1">Tempo de Serviço: </label>
+                    <label for="tempoServico" class="form-label mb-1">Tempo de Serviço</label>
                     <input type="number" id="tempoServico" class="form-control" min="0" max="30" value="0">
                 </div>
                 
@@ -176,14 +176,14 @@
                 </div>
 
                 <div class="form-group mb-2">
-                    <label for="previdenciaComplementar" class="form-label mb-1">Previdência Complementar (em %): </label>
+                    <label for="previdenciaComplementar" class="form-label mb-1">Previdência Complementar (%)</label>
                     <input type="number" id="previdenciaComplementar" class="form-control" step="0.5" min="0" max="10" value="7.5">
                 </div>
                 
-                <div class="subsecao fw-bold border-bottom mt-3 mb-2 pb-1">Benefícios:</div>
+                <div class="subsecao fw-bold border-bottom mt-3 mb-2 pb-1">Benefícios</div>
                 
                 <div class="form-group mb-2">
-                    <label for="diasAlimentacao" class="form-label mb-1">Número de dias de Auxílio Refeição (dias de trabalho efetivo): </label>
+                    <label for="diasAlimentacao" class="form-label mb-1">Número de dias de Auxílio Refeição (dias de trabalho efetivo)</label>
                     <input type="number" id="diasAlimentacao" class="form-control" min="0" max="31" value="22">
                 </div>
                 
@@ -197,7 +197,7 @@
                     <div id="ajudaTransporte" class="form-text">Indenizatório. Não entra no imposto de renda.</div>
                 </div>
                 
-                <div class="subsecao fw-bold border-bottom mt-3 mb-2 pb-1">Teto remuneratório:</div>
+                <div class="subsecao fw-bold border-bottom mt-3 mb-2 pb-1">Teto remuneratório</div>
                 <div class="form-group mb-2">
                     <label for="tipoTeto" class="form-label mb-1">Limite usado no abate-teto</label>
                     <select id="tipoTeto" class="form-select">
@@ -254,7 +254,7 @@
 
                 <div id="grupoIamspe" class="d-none">
                 <div class="form-group mb-2">
-                    <label for="iamspe" class="form-label mb-1">IAMSPE e faixa etária: </label>
+                    <label for="iamspe" class="form-label mb-1">IAMSPE e faixa etária</label>
                     <select id="iamspe" class="form-select">
                         <option value="0.02">Menos de 59 anos (2%)</option>
                         <option value="0.03">A partir de 59 anos (3%)</option>
@@ -264,22 +264,22 @@
                 <details id="iamspeExtras" class="mb-2">
                     <summary class="form-label">Beneficiários e agregados</summary>
                     <div class="form-group mb-2 mt-2">
-                        <label for="dependentesIamspeIdadeInferior" class="form-label mb-1">Beneficiários do IAMSPE com menos de 59 anos: </label> 
+                        <label for="dependentesIamspeIdadeInferior" class="form-label mb-1">Beneficiários do IAMSPE com menos de 59 anos</label> 
                         <input type="number" id="dependentesIamspeIdadeInferior" class="form-control" min="0" max="20" value="0">
                     </div>
                     
                     <div class="form-group mb-2">
-                        <label for="dependentesIamspeIdadeSuperior" class="form-label mb-1">Beneficiários do IAMSPE com 59 anos ou mais: </label>
+                        <label for="dependentesIamspeIdadeSuperior" class="form-label mb-1">Beneficiários do IAMSPE com 59 anos ou mais</label>
                         <input type="number" id="dependentesIamspeIdadeSuperior" class="form-control" min="0" max="20" value="0">
                     </div>
                     
                     <div class="form-group mb-2">
-                        <label for="agregadosIamspeIdadeInferior" class="form-label mb-1">Agregados do IAMSPE com menos de 59 anos: </label>
+                        <label for="agregadosIamspeIdadeInferior" class="form-label mb-1">Agregados do IAMSPE com menos de 59 anos</label>
                         <input type="number" id="agregadosIamspeIdadeInferior" class="form-control" min="0" max="20" value="0">
                     </div>
                     
                     <div class="form-group mb-2">
-                        <label for="agregadosIamspeIdadeSuperior" class="form-label mb-1">Agregados do IAMSPE com 59 anos ou mais: </label>
+                        <label for="agregadosIamspeIdadeSuperior" class="form-label mb-1">Agregados do IAMSPE com 59 anos ou mais</label>
                         <input type="number" id="agregadosIamspeIdadeSuperior" class="form-control" min="0" max="20" value="0">
                     </div>
                 </details>
@@ -295,7 +295,7 @@
         <section id="resultado" class="conteudo col-lg-6 py-3 px-4">
             <div class="secao fs-5 fw-bold text-primary mb-3 border-start border-primary border-4 ps-2 bg-light">Resultado do cálculo</div>
             
-            <div class="subsecao fw-bold border-bottom mb-2 pb-1">Cálculo da remuneração:</div>
+            <div class="subsecao fw-bold border-bottom mb-2 pb-1">Cálculo da remuneração</div>
             
             <div class="item-resultado">
                 <div class="item-esquerda">
@@ -307,7 +307,7 @@
             
             <div class="item-resultado" id="linhaPp">
                 <div class="item-esquerda">
-                    <span>(+) Prêmio Produtividade<sup><a href="#nota1">1</a></sup></span>
+                    <span>(+) Prêmio de produtividade<sup><a href="#nota1">1</a></sup></span>
                     <span class="item-cotas">(<span id="ppCotas"></span> cotas<sup><a href="#nota6">6</a></sup> · <span id="nomeFuncaoPp"></span>)</span>
                 </div>
                 <span class="item-valor" id="pp"></span>
@@ -315,7 +315,7 @@
             
             <div class="item-resultado" id="linhaPl">
                 <div class="item-esquerda">
-                    <span>(+) Pro Labore<sup><a href="#nota1">1</a></sup></span>
+                    <span>(+) Pró-labore<sup><a href="#nota1">1</a></sup></span>
                     <span class="item-cotas">(<span id="plCotas"></span> cotas<sup><a href="#nota6">6</a></sup> · <span id="nomeFuncaoPl"></span>)</span>
                 </div>
                 <span class="item-valor" id="pl"></span>
@@ -566,7 +566,7 @@
     <script src="https://cdn.jsdelivr.net/npm/popper.js@1.12.9/dist/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
     <script src="./shared/js/calculo.js"></script>
-    <script src="./js/calculo.js?v=20261028f"></script>
+    <script src="./js/calculo.js?v=20261104b"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {

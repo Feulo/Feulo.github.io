@@ -7,7 +7,7 @@
     const Descontos = window.DescontosHistoricos;
 
     const RUBRICAS = [
-        { id: "vb", nome: "Vencimento básico" },
+        { id: "vb", nome: "Vencimento base" },
         { id: "pp", nome: "Prêmio de produtividade" },
         { id: "pl", nome: "Pró-labore" },
         { id: "quinquenio", nome: "Quinquênio" },
@@ -248,7 +248,7 @@
         const ajuda = porId("ajudaRubricas");
         if (!ajuda) return;
         ajuda.textContent = estado.casoPadrao && estado.casoPadrao !== "personalizado"
-            ? "Nos atalhos da turma 2026, o primeiro mês recebeu só o vencimento básico e os seguintes, básico e ATIN. Alterar estes itens aplica a mesma seleção a todos os meses."
+            ? "Nos atalhos da turma 2026, o primeiro mês recebeu só o vencimento base e os seguintes, base e ATIN. Alterar estes itens aplica a mesma seleção a todos os meses."
             : "Desmarque somente o que não aparecia normalmente na folha.";
     }
 
@@ -271,10 +271,10 @@
             lista.innerHTML = ti
                 ? `<li>AFR I, função Assistente Fiscal, ingresso em 14/08/2026.</li>
                    <li>Período com pagamento errado: 14/08/2026 a 31/10/2026.</li>
-                   <li>A folha pagou só vencimento básico e ATIN (o ATIN a partir de setembro).</li>
+                   <li>A folha pagou só vencimento base e ATIN (o ATIN a partir de setembro).</li>
                    <li>Faltam prêmio de produtividade e pró-labore em agosto, setembro e outubro.</li>`
                 : `<li>AFR I em fiscalização direta, sem função, ingresso em 14/08/2026.</li>
-                   <li>Agosto recebeu só o vencimento básico proporcional.</li>
+                   <li>Agosto recebeu só o vencimento base proporcional.</li>
                    <li>A produtividade de agosto é paga em setembro, e essa folha sai correta.</li>
                    <li>ATIN líquido extra teto entra a partir de setembro.</li>`;
         }
@@ -619,7 +619,7 @@
             <div class="subsecao">Cálculo da remuneração</div>
             ${parcelas}
             ${temAbate || temExtras ? linhaFolha("=", "Valor bruto", brutoCentavos, "fw-bold") : ""}
-            ${temAbate ? linhaFolha("−", "Abate teto", abateCentavos, "text-danger", `(teto ${moeda(tetoCentavos)})`) : ""}
+            ${temAbate ? linhaFolha("−", "Abate-teto", abateCentavos, "text-danger", `(teto ${moeda(tetoCentavos)})`) : ""}
             ${temExtras && temAbate ? linhaFolha("=", "Após o teto", aposTeto, "fw-bold") : ""}
             ${temExtras ? `<div class="subsecao">Verbas indenizatórias</div>${indenizatorias}` : ""}
             ${linhaFolha("=", rotuloFinal, finalCentavos, "folha-final")}`;
@@ -930,8 +930,8 @@
     function exportarCsv() {
         if (!estado.resultado) return;
         const cabecalho = [
-            "Competência", "Dias", "Rubricas recebidas", "Salário original", "Verbas devidas",
-            "Retroativo bruto", "Extras líquidas", "Salário recalculado", "Abate teto", "Previdência adicional",
+            "Competência", "Dias", "Rubricas recebidas", "Remuneração original", "Verbas devidas",
+            "Retroativo bruto", "Extras líquidas", "Remuneração recalculada", "Abate-teto", "Previdência adicional",
             "Complementar adicional", "IRRF adicional", "IAMSPE adicional", "Novos descontos",
             "Líquido retroativo", "Reflexos judiciais"
         ];

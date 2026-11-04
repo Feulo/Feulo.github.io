@@ -1019,24 +1019,24 @@ function textoPrevalencia(folha) {
     const incorporacao = folha.incorporacaoInformada;
     if (folha.semFuncao) {
         if (valorZerado(incorporacao)) {
-            return "O aposentado não recebe pro labore. O prêmio de produtividade e a participação nos resultados são os da fiscalização direta. A incorporação informada é R$ 0,00.";
+            return "O aposentado não recebe pró-labore. O prêmio de produtividade e a participação nos resultados são os da fiscalização direta. A incorporação informada é R$ 0,00.";
         }
-        return `O aposentado não recebe pro labore. A incorporação informada é ${numberToReal(incorporacao)}. O prêmio de produtividade e a participação nos resultados são os da fiscalização direta.`;
+        return `O aposentado não recebe pró-labore. A incorporação informada é ${numberToReal(incorporacao)}. O prêmio de produtividade e a participação nos resultados são os da fiscalização direta.`;
     }
     if (valorZerado(proLabore) && valorZerado(incorporacao)) return "";
     if (folha.incorporacaoPrevalece) {
         if (valorZerado(proLabore)) {
-            return `Prevaleceu a incorporação (${numberToReal(incorporacao)}) porque esta função não tem pro labore.`;
+            return `Prevaleceu a incorporação (${numberToReal(incorporacao)}) porque esta função não tem pró-labore.`;
         }
-        return `Prevaleceu a incorporação (${numberToReal(incorporacao)}) porque é maior que o pro labore da função (${numberToReal(proLabore)}).`;
+        return `Prevaleceu a incorporação (${numberToReal(incorporacao)}) porque é maior que o pró-labore da função (${numberToReal(proLabore)}).`;
     }
     if (valorZerado(incorporacao)) {
-        return `Prevaleceu o pro labore (${numberToReal(proLabore)}) porque a incorporação informada é ${numberToReal(0)}.`;
+        return `Prevaleceu o pró-labore (${numberToReal(proLabore)}) porque a incorporação informada é ${numberToReal(0)}.`;
     }
     if (Math.abs(incorporacao - proLabore) <= 0.005) {
-        return `Pro labore e incorporação valem o mesmo (${numberToReal(proLabore)}). Prevaleceu o pro labore.`;
+        return `Pró-labore e incorporação valem o mesmo (${numberToReal(proLabore)}). Prevaleceu o pró-labore.`;
     }
-    return `Prevaleceu o pro labore (${numberToReal(proLabore)}) porque é maior que a incorporação informada (${numberToReal(incorporacao)}).`;
+    return `Prevaleceu o pró-labore (${numberToReal(proLabore)}) porque é maior que a incorporação informada (${numberToReal(incorporacao)}).`;
 }
 
 function selecionarSituacao(situacao) {
@@ -1391,8 +1391,8 @@ function renderizarDetalheMesAnual(m, entrada, folhaBase, nomeFuncao) {
 
     const composicaoBruta = [
         linhaFolhaAnual("+", "Vencimento base", folhaBase.vb, "", `(${VB_COTAS[entrada.cargo - 1]} cotas)`),
-        !valorZerado(folhaBase.pp) ? linhaFolhaAnual("+", "Prêmio Produtividade", folhaBase.pp, "", `(${folhaBase.ppCotas} cotas)`) : "",
-        !valorZerado(folhaBase.pl) ? linhaFolhaAnual("+", "Pro Labore", folhaBase.pl, "", `(${folhaBase.funcaoObj.pl} cotas)`) : "",
+        !valorZerado(folhaBase.pp) ? linhaFolhaAnual("+", "Prêmio de produtividade", folhaBase.pp, "", `(${folhaBase.ppCotas} cotas)`) : "",
+        !valorZerado(folhaBase.pl) ? linhaFolhaAnual("+", "Pró-labore", folhaBase.pl, "", `(${folhaBase.funcaoObj.pl} cotas)`) : "",
         !valorZerado(folhaBase.incorporacao) ? linhaFolhaAnual("+", "Incorporação", folhaBase.incorporacao, "", "(valor nominal)") : "",
         !valorZerado(folhaBase.qq) ? linhaFolhaAnual("+", "Quinquênios", folhaBase.qq, "", `(${(folhaBase.aliquotaQq * 100).toFixed(0)}%)`) : "",
         !valorZerado(folhaBase.sextaParte) ? linhaFolhaAnual("+", "Sexta-Parte", folhaBase.sextaParte, "", "(1/6)") : "",
@@ -1765,9 +1765,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!header || header.querySelector("nav")) return;
     const nav = document.createElement("nav");
     nav.className = "text-center mt-2";
+    nav.setAttribute("aria-label", "Calculadoras");
     nav.innerHTML = `
-        <span class="text-warning">Remuneração</span>
+        <span class="text-warning" aria-current="page">Remuneração mensal</span>
         <span class="text-white-50 mx-3">|</span>
-        <a class="text-white text-decoration-none" href="./retroativos.html">Retroativos (abate teto)</a>`;
+        <a class="text-white text-decoration-none" href="./retroativos.html">Verbas retroativas</a>`;
     header.appendChild(nav);
 });
