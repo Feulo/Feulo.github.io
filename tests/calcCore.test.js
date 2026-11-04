@@ -225,28 +225,31 @@ test("override de bruto ajusta só o sujeito a teto e preserva ATIN líquido", (
     assert.equal(setembro.baseTributavelOriginalCentavos, vb);
 });
 
-test("turma 2026 TI: agosto só VB; setembro VB+ATIN; PP e PL devidos", () => {
-    const competencias = Core.gerarCompetencias("2026-08-14", "2026-09-30");
+test("turma 2026 TI: ago–out só VB e ATIN; PP e PL devidos", () => {
+    const competencias = Core.gerarCompetencias("2026-08-14", "2026-10-31");
     const resultado = Core.calcularRetroativos({
         competencias,
         rubricasRecebidasPorCompetencia: {
             "2026-08": ["vb"],
-            "2026-09": ["vb", "atin"]
+            "2026-09": ["vb", "atin"],
+            "2026-10": ["vb", "atin"]
         },
         dataIngresso: "2026-08-14",
         verbasDevidas: [
-            { tipo: "pp", inicio: "2026-08", fim: "2026-09", ativa: true },
-            { tipo: "pl", inicio: "2026-08", fim: "2026-09", ativa: true }
+            { tipo: "pp", inicio: "2026-08", fim: "2026-10", ativa: true },
+            { tipo: "pl", inicio: "2026-08", fim: "2026-10", ativa: true }
         ],
         obterTetoCentavos: (key) => Core.paraCentavos(Data.tetoNaCompetencia(key).valor),
         obterValoresPerfil: (key) => perfilTurma(57, key)
     });
-    const [agosto, setembro] = resultado.linhas;
+    const [agosto, setembro, outubro] = resultado.linhas;
     const ago = perfilTurma(57, "2026-08");
     const set = perfilTurma(57, "2026-09");
+    const out = perfilTurma(57, "2026-10");
     const ppAgo = Core.proporcionalizar(ago.pp.valorCentavos, 17);
     const plAgo = Core.proporcionalizar(ago.pl.valorCentavos, 17);
 
+    assert.equal(competencias.length, 3);
     assert.equal(agosto.diasTrabalhados, 17);
     assert.equal(agosto.brutoRecebidoCentavos, Core.proporcionalizar(ago.vb.valorCentavos, 17));
     assert.equal(agosto.liquidasRecebidasCentavos, 0);
@@ -254,11 +257,90 @@ test("turma 2026 TI: agosto só VB; setembro VB+ATIN; PP e PL devidos", () => {
     assert.equal(agosto.retroativoBrutoCentavos, ppAgo + plAgo);
     assert.equal(agosto.abateIncrementalCentavos, 0);
 
+    assert.equal(setembro.diasTrabalhados, 30);
     assert.equal(setembro.brutoRecebidoCentavos, set.vb.valorCentavos);
     assert.equal(setembro.liquidasRecebidasCentavos, set.atin.valorCentavos);
     assert.equal(setembro.retroLiquidoExtraCentavos, 0);
     assert.equal(setembro.retroativoBrutoCentavos, set.pp.valorCentavos + set.pl.valorCentavos);
     assert.equal(setembro.abateIncrementalCentavos, 0);
+
+    assert.equal(outubro.diasTrabalhados, 30);
+    assert.equal(outubro.brutoRecebidoCentavos, out.vb.valorCentavos);
+    assert.equal(outubro.liquidasRecebidasCentavos, out.atin.valorCentavos);
+    assert.equal(outubro.retroLiquidoExtraCentavos, 0);
+    assert.equal(outubro.retroativoBrutoCentavos, out.pp.valorCentavos + out.pl.valorCentavos);
+    assert.equal(outubro.abateIncrementalCentavos, 0);
+});
+
+function liquidarTurmaTi(opcoes) {
+    const competencias = Core.gerarCompetencias("2026-08-14", "2026-10-31");
+    const resultado = Core.calcularRetroativos({
+        competencias,
+        rubricasRecebidasPorCompetencia: {
+            "2026-08": ["vb"],
+            "2026-09": ["vb", "atin"],
+            "2026-10": ["vb", "atin"]
+        },
+        dataIngresso: "2026-08-14",
+        verbasDevidas: [
+            { tipo: "pp", inicio: "2026-08", fim: "2026-10", ativa: true },
+            { tipo: "pl", inicio: "2026-08", fim: "2026-10", ativa: true }
+        ],
+        obterTetoCentavos: (key) => Core.paraCentavos(Data.tetoNaCompetencia(key).valor),
+        obterValoresPerfil: (key) => perfilTurma(57, key)
+    });
+    resultado.linhas = resultado.linhas.map((linha) => {
+        const descontos = Descontos.diferencaDescontos(
+            linha.competencia,
+            linha.baseTributavelOriginalCentavos,
+            linha.baseTributavelRecalculadaCentavos,
+            opcoes
+        );
+        return {
+            ...linha,
+            descontos,
+            liquidoRetroativoCentavos: linha.retroativoAjustadoCentavos - descontos.diferenca.totalCentavos
+        };
+    });
+    return resultado;
+}
+
+test("turma 2026 TI: líquido ago–out sem Prevcom e com adesão de 7,5%", () => {
+    const sem = liquidarTurmaTi({
+        regime: "teto-rgps",
+        dependentesIR: 0,
+        complementarAtiva: false
+    });
+    const com = liquidarTurmaTi({
+        regime: "teto-rgps",
+        dependentesIR: 0,
+        complementarAtiva: true,
+        percentualComplementar: 7.5
+    });
+    const [agosto, setembro, outubro] = sem.linhas;
+
+    assert.equal(agosto.retroativoBrutoCentavos, Core.paraCentavos(8537.39));
+    assert.equal(setembro.retroativoBrutoCentavos, Core.paraCentavos(15065.99));
+    assert.equal(outubro.retroativoBrutoCentavos, Core.paraCentavos(15065.99));
+    assert.equal(agosto.descontos.diferenca.previdenciaCentavos, Core.paraCentavos(154.55));
+    assert.equal(setembro.descontos.diferenca.previdenciaCentavos, 0);
+    assert.equal(agosto.descontos.original.previdenciaCentavos, Core.paraCentavos(932.33));
+    assert.equal(setembro.descontos.original.previdenciaCentavos, Core.paraCentavos(1086.88));
+    assert.equal(agosto.liquidoRetroativoCentavos, Core.paraCentavos(6077.56));
+    assert.equal(setembro.liquidoRetroativoCentavos, Core.paraCentavos(10922.85));
+    assert.equal(
+        Core.somarCentavos(sem.linhas.map((linha) => linha.liquidoRetroativoCentavos)),
+        Core.paraCentavos(27923.26)
+    );
+
+    assert.equal(com.linhas[0].descontos.diferenca.complementarCentavos, Core.paraCentavos(557.51));
+    assert.equal(com.linhas[1].descontos.diferenca.complementarCentavos, Core.paraCentavos(1129.95));
+    assert.equal(com.linhas[0].liquidoRetroativoCentavos, Core.paraCentavos(5673.36));
+    assert.equal(com.linhas[1].liquidoRetroativoCentavos, Core.paraCentavos(10103.63));
+    assert.equal(
+        Core.somarCentavos(com.linhas.map((linha) => linha.liquidoRetroativoCentavos)),
+        Core.paraCentavos(25880.62)
+    );
 });
 
 test("turma 2026 GT: agosto só VB; setembro já correto", () => {
@@ -363,6 +445,13 @@ test("a partir de 2019 a contribuição oficial para no teto do RGPS", () => {
         comComplementar.complementarCentavos,
         Math.round((Core.paraCentavos(20000) - Core.paraCentavos(teto)) * 7.5 / 100)
     );
+
+    const semAdesao = Descontos.calcularDescontos("2026-06", Core.paraCentavos(20000), {
+        ...opcoes,
+        complementarAtiva: false,
+        percentualComplementar: 7.5
+    });
+    assert.equal(semAdesao.complementarCentavos, 0);
 });
 
 test("calcula somente a diferença dos descontos após o retroativo", () => {

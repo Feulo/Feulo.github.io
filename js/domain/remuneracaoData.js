@@ -150,21 +150,25 @@
         return UFESPS.find((item) => competencia >= item.inicio && competencia <= item.fim) || null;
     }
 
+    function arredondarMoeda(valor) {
+        return Math.round((Number(valor) || 0) * 100) / 100;
+    }
+
     function calcularRubricasPerfil(perfil, competencia) {
         const cargo = Math.min(6, Math.max(1, Number(perfil.cargo) || 1));
         const funcao = FUNCOES.find((item) => item.id === Number(perfil.funcaoId)) || FUNCOES.find((item) => item.id === 39);
         const cota = valorCota(competencia);
         if (cota === null) throw new Error(`Não há teto cadastrado para ${competencia}.`);
 
-        const vb = VB_COTAS[cargo - 1] * cota;
-        const pp = funcao.pp * cota;
-        const pl = funcao.pl * cota;
-        const quinquenio = (vb + pp + pl) * Math.floor((Number(perfil.tempoServico) || 0) / 5) * 0.05;
-        const sextaParte = (vb + pp + pl + quinquenio) * (Number(perfil.tempoServico) >= 20 ? 1 / 6 : 0);
-        const pr = funcao.pr[cargo - 1] * cota * ((Number(perfil.icm) || 0) / 100);
+        const vb = arredondarMoeda(VB_COTAS[cargo - 1] * cota);
+        const pp = arredondarMoeda(funcao.pp * cota);
+        const pl = arredondarMoeda(funcao.pl * cota);
+        const quinquenio = arredondarMoeda((vb + pp + pl) * Math.floor((Number(perfil.tempoServico) || 0) / 5) * 0.05);
+        const sextaParte = arredondarMoeda((vb + pp + pl + quinquenio) * (Number(perfil.tempoServico) >= 20 ? 1 / 6 : 0));
+        const pr = arredondarMoeda(funcao.pr[cargo - 1] * cota * ((Number(perfil.icm) || 0) / 100));
         const ufesp = ufespNaCompetencia(competencia);
-        const atin = ufesp ? 300 * ufesp.valor : 0;
-        const adicionalTransporte = funcao.id === 39 ? 1710 * cota : 0;
+        const atin = ufesp ? arredondarMoeda(300 * ufesp.valor) : 0;
+        const adicionalTransporte = funcao.id === 39 ? arredondarMoeda(1710 * cota) : 0;
 
         return { vb, pp, pl, quinquenio, sextaParte, pr, atin, adicionalTransporte };
     }

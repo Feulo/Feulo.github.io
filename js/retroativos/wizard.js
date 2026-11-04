@@ -53,15 +53,24 @@
         { id: "insalubridade", nome: "Insalubridade / periculosidade", personalizada: true }
     ];
 
+    const ROTULOS_CASO = {
+        "turma-2026-ti": "Turma 2026 — TI",
+        "turma-2026-gt": "Turma 2026 — GT",
+        personalizado: "Período personalizado"
+    };
+
     const estado = {
         passo: 1,
         competencias: [],
         overrides: {},
         rubricasRecebidasPorCompetencia: {},
-        casoPadrao: "personalizado",
+        casoPadrao: "",
         personalizadas: [],
         proximoId: 1,
-        resultado: null
+        resultado: null,
+        origemResultado: 1,
+        visitouPerfil: false,
+        conferenciaRenderizada: false
     };
 
     const porId = (id) => document.getElementById(id);
@@ -154,70 +163,191 @@
         }
     }
 
+    const RECEBIDAS_INICIAIS = ["vb", "atin"];
+
+    function marcarRubricasRecebidas(ids) {
+        const marcadas = new Set(ids);
+        RUBRICAS.forEach((rubrica) => {
+            const campo = porId(`recebida-${rubrica.id}`);
+            if (campo) campo.checked = marcadas.has(rubrica.id);
+        });
+    }
+
     function renderRubricasRecebidas() {
         porId("rubricasRecebidas").innerHTML = RUBRICAS.map((rubrica) => `
             <label class="check-tile form-check" for="recebida-${rubrica.id}">
-                <input class="form-check-input" id="recebida-${rubrica.id}" type="checkbox" checked>
+                <input class="form-check-input" id="recebida-${rubrica.id}" type="checkbox"${RECEBIDAS_INICIAIS.includes(rubrica.id) ? " checked" : ""}>
                 <span class="form-check-label">${escapar(rubrica.nome)}</span>
             </label>
         `).join("");
     }
 
     function marcarVerbaDevida(id, inicio, fim, ativa) {
-        porId(`devida-${id}-ativa`).checked = ativa;
-        porId(`devida-${id}-inicio`).value = inicio;
-        porId(`devida-${id}-fim`).value = fim;
+        const ativaCampo = porId(`devida-${id}-ativa`);
+        const inicioCampo = porId(`devida-${id}-inicio`);
+        const fimCampo = porId(`devida-${id}-fim`);
+        if (ativaCampo && ativa !== undefined) ativaCampo.checked = ativa;
+        if (inicioCampo && inicio) inicioCampo.value = inicio;
+        if (fimCampo && fim) fimCampo.value = fim;
+    }
+
+    function mesesDoPeriodo() {
+        const inicio = porId("dataInicio").value;
+        const fim = porId("dataFim").value;
+        const competencias = estado.competencias.length
+            ? estado.competencias
+            : Core.gerarCompetencias(inicio, fim);
+        const primeiro = competencias[0]?.competencia || (inicio || "").slice(0, 7);
+        const ultimo = competencias.at(-1)?.competencia || (fim || "").slice(0, 7);
+        const seguinte = competencias[1]?.competencia || Core.proximaCompetencia(primeiro);
+        return { primeiro, ultimo, seguinte, competencias };
+    }
+
+    function preencherDatasComPeriodo() {
+        const { primeiro, ultimo, seguinte, competencias } = mesesDoPeriodo();
+        if (!primeiro || !ultimo) return;
+
+        document.querySelectorAll(".due-card[data-verba]").forEach((card) => {
+            const prefixo = card.dataset.verba;
+            const inicioCampo = porId(`${prefixo}-inicio`);
+            const fimCampo = porId(`${prefixo}-fim`);
+            if (!inicioCampo || !fimCampo) return;
+            const atin = prefixo === "devida-atin";
+            inicioCampo.value = atin ? seguinte : primeiro;
+            fimCampo.value = ultimo;
+        });
+
+        const ti = estado.casoPadrao === "turma-2026-ti";
+        const gt = estado.casoPadrao === "turma-2026-gt";
+        if (!ti && !gt) return;
+
+        const mapa = {};
+        competencias.forEach((item, indice) => {
+            mapa[item.competencia] = indice === 0
+                ? ["vb"]
+                : (gt ? ["vb", "pp", "pl", "atin"] : ["vb", "atin"]);
+        });
+        estado.rubricasRecebidasPorCompetencia = mapa;
+        marcarVerbaDevida("pp", primeiro, ultimo, ti);
+        marcarVerbaDevida("pl", primeiro, ti ? ultimo : primeiro, ti);
+        marcarVerbaDevida("atin", seguinte, ultimo, false);
+        organizarVerbas();
+    }
+
+    function casoSelecionado() {
+        return document.querySelector("input[name='casoPadrao']:checked")?.value || "";
+    }
+
+    function formatarDataBr(valor) {
+        if (!valor) return "—";
+        const [ano, mes, dia] = valor.split("-");
+        return `${dia}/${mes}/${ano}`;
+    }
+
+    function atualizarAjudaRubricas() {
+        const ajuda = porId("ajudaRubricas");
+        if (!ajuda) return;
+        ajuda.textContent = estado.casoPadrao && estado.casoPadrao !== "personalizado"
+            ? "Nos atalhos da turma 2026, o primeiro mês recebeu só o vencimento básico e os seguintes, básico e ATIN. Alterar estes itens aplica a mesma seleção a todos os meses."
+            : "Desmarque somente o que não aparecia normalmente na folha.";
+    }
+
+    function atualizarPainelCaso() {
+        const valor = casoSelecionado();
+        const painel = porId("painelCaso");
+        const resumo = porId("resumoCaso");
+        const lista = porId("listaResumoCaso");
+        const detalhe = porId("detalhePeriodo");
+        const rotuloPeriodo = porId("resumoPeriodo");
+        painel.classList.toggle("d-none", !valor);
+        if (!valor) {
+            atualizarAcoes();
+            return;
+        }
+        const personalizado = valor === "personalizado";
+        resumo.classList.toggle("d-none", personalizado);
+        if (!personalizado) {
+            const ti = valor === "turma-2026-ti";
+            lista.innerHTML = ti
+                ? `<li>AFR I, função Assistente Fiscal, ingresso em 14/08/2026.</li>
+                   <li>Período com pagamento errado: 14/08/2026 a 31/10/2026.</li>
+                   <li>A folha pagou só vencimento básico e ATIN (o ATIN a partir de setembro).</li>
+                   <li>Faltam prêmio de produtividade e pró-labore em agosto, setembro e outubro.</li>`
+                : `<li>AFR I em fiscalização direta, sem função, ingresso em 14/08/2026.</li>
+                   <li>Agosto recebeu só o vencimento básico proporcional.</li>
+                   <li>A produtividade de agosto é paga em setembro, e essa folha sai correta.</li>
+                   <li>ATIN líquido extra teto entra a partir de setembro.</li>`;
+        }
+        rotuloPeriodo.textContent = personalizado
+            ? "Informe o período"
+            : `Período: ${formatarDataBr(porId("dataInicio").value)} a ${formatarDataBr(porId("dataFim").value)} — alterar`;
+        detalhe.open = personalizado;
+        atualizarAcoes();
+    }
+
+    function organizarVerbas() {
+        const destinoAtivas = porId("verbasDevidas");
+        const destinoOutras = porId("verbasSecundarias");
+        const grupo = porId("grupoOutrasVerbas");
+        if (!destinoAtivas || !destinoOutras || !grupo) return;
+        const cards = [...document.querySelectorAll("#verbasDevidas .due-card, #verbasSecundarias .due-card")];
+        if (estado.casoPadrao === "personalizado" || !estado.casoPadrao) {
+            cards.forEach((card) => destinoAtivas.appendChild(card));
+            grupo.classList.add("d-none");
+            return;
+        }
+        let outras = 0;
+        cards.forEach((card) => {
+            if (card.querySelector(".verba-ativa")?.checked) {
+                destinoAtivas.appendChild(card);
+            } else {
+                destinoOutras.appendChild(card);
+                outras += 1;
+            }
+        });
+        grupo.classList.toggle("d-none", outras === 0);
     }
 
     function aplicarCasoPadrao(valor) {
         estado.casoPadrao = valor;
         estado.overrides = {};
         estado.rubricasRecebidasPorCompetencia = {};
+        estado.resultado = null;
+        estado.conferenciaRenderizada = false;
+        if (!valor) {
+            atualizarPainelCaso();
+            return;
+        }
         if (valor === "personalizado") {
+            try { atualizarCompetencias(); } catch (_) { /* o aviso aparece ao avançar */ }
             renderVerbas();
-            RUBRICAS.forEach((rubrica) => {
-                const campo = porId(`recebida-${rubrica.id}`);
-                if (campo) campo.checked = true;
-            });
+            preencherDatasComPeriodo();
+            marcarRubricasRecebidas(RECEBIDAS_INICIAIS);
             porId("resumoRubricasCaso").classList.add("d-none");
-            porId("descricaoCasoPadrao").textContent =
-                "Escolher TI ou GT preenche período, função, o que já foi pago e o que ficou faltando.";
-            atualizarAtalho();
+            atualizarAjudaRubricas();
+            atualizarPainelCaso();
             return;
         }
 
+        const ti = valor === "turma-2026-ti";
         porId("dataInicio").value = "2026-08-14";
-        porId("dataFim").value = "2026-09-30";
+        porId("dataFim").value = ti ? "2026-10-31" : "2026-09-30";
         porId("cargoRetro").value = "1";
         porId("regimeRetro").value = "teto-rgps";
-        const ti = valor === "turma-2026-ti";
         filtrarFuncoesPorCargo();
         porId("funcaoRetro").value = ti ? "57" : "39";
 
         atualizarCompetencias();
         renderVerbas();
+        preencherDatasComPeriodo();
+        marcarRubricasRecebidas(RECEBIDAS_INICIAIS);
 
-        estado.rubricasRecebidasPorCompetencia = {
-            "2026-08": ["vb"],
-            "2026-09": ti ? ["vb", "atin"] : ["vb", "pp", "pl", "atin"]
-        };
-        marcarVerbaDevida("pp", "2026-08", "2026-09", ti);
-        marcarVerbaDevida("pl", "2026-08", ti ? "2026-09" : "2026-08", ti);
-        marcarVerbaDevida("atin", "2026-09", "2026-09", false);
-
-        porId("descricaoCasoPadrao").textContent = ti
-            ? "TI: AFR I, função Assistente Fiscal. 14/08 a 30/09. Agosto = só VB proporcional. Setembro = VB + ATIN líquido extra teto. Faltam PP e pró-labore."
-            : "GT sem função: 14/08 a 30/09. Agosto = só VB proporcional. A produtividade de agosto é paga em setembro, e essa folha sai correta.";
         porId("resumoRubricasCaso").textContent = ti
-            ? "Caso TI aplicado com função Assistente Fiscal. Agosto recebeu só VB. Setembro recebeu VB + ATIN líquido. Devidos: PP e pró-labore em ago/set. ATIN só a partir de setembro."
-            : "Caso GT aplicado, sem função. Agosto recebeu só VB. A produtividade de agosto entra na folha de setembro, que está correta. ATIN só a partir de setembro.";
+            ? "Atalho da TI: Assistente Fiscal. De agosto a outubro a folha pagou só VB e ATIN. Devidos: PP e pró-labore em ago/set/out. ATIN só a partir de setembro."
+            : "Atalho do GT, sem função. Agosto recebeu só VB. A produtividade de agosto entra na folha de setembro, que está correta.";
         porId("resumoRubricasCaso").classList.remove("d-none");
-        atualizarAtalho();
-
-        const uniao = new Set(Object.values(estado.rubricasRecebidasPorCompetencia).flat());
-        RUBRICAS.forEach((rubrica) => {
-            porId(`recebida-${rubrica.id}`).checked = uniao.has(rubrica.id);
-        });
+        atualizarAjudaRubricas();
+        atualizarPainelCaso();
     }
 
     function cardVerba(verba, personalizadaDinamica) {
@@ -271,6 +401,9 @@
         const padrao = VERBAS_PADRAO.map((verba) => cardVerba(verba, false)).join("");
         const extras = estado.personalizadas.map((verba) => cardVerba(verba, true)).join("");
         porId("verbasDevidas").innerHTML = padrao + extras;
+        const secundarias = porId("verbasSecundarias");
+        if (secundarias) secundarias.innerHTML = "";
+        organizarVerbas();
     }
 
     function lerVerbasDevidas() {
@@ -541,6 +674,27 @@
         porId("totalDescontos").textContent = moeda(totais.descontosCentavos);
         porId("totalLiquido").textContent = moeda(totais.liquidoCentavos);
         porId("totalReflexos").textContent = moeda(totais.reflexosCentavos);
+        const banner = porId("bannerCaso");
+        const rotulo = ROTULOS_CASO[estado.casoPadrao] || "Recálculo";
+        banner.classList.remove("d-none");
+        banner.innerHTML = `
+            <div>
+                <strong>${escapar(rotulo)}</strong>
+                <span>${formatarDataBr(porId("dataInicio").value)} a ${formatarDataBr(porId("dataFim").value)}</span>
+            </div>
+            <div class="case-banner-actions no-print">
+                <button class="btn btn-sm btn-outline-primary" id="bannerTrocarCaso" type="button">Trocar caso</button>
+                <button class="btn btn-sm btn-outline-secondary" id="bannerAjustar" type="button">Ajustar dados</button>
+            </div>`;
+        porId("bannerTrocarCaso").addEventListener("click", () => mostrarPasso(1));
+        porId("bannerAjustar").addEventListener("click", () => {
+            try {
+                prepararPerfil();
+                mostrarPasso(2);
+            } catch (erro) {
+                mostrarErro(erro.message || "Confira as informações antes de continuar.");
+            }
+        });
         porId("corpoResultado").innerHTML = linhas.map((linha) => {
             const descontos = linha.descontos;
             const retroativos = [...linha.verbasDevidas, ...linha.reflexosJudiciais];
@@ -602,85 +756,130 @@
         }).join("");
     }
 
-    function validarPasso() {
-        if (estado.passo === 1) atualizarCompetencias();
-        if (estado.passo === 2) {
-            if (!rubricasRecebidasSelecionadas().length) {
-                throw new Error("Selecione ao menos uma rubrica recebida para calcular a ocupação do teto.");
-            }
-            const opcoes = opcoesDescontos();
-            if (opcoes.complementarAtiva && !(opcoes.percentualComplementar > 0)) {
-                throw new Error("Informe o percentual da previdência complementar.");
-            }
-            if (opcoes.iamspeAtivo && !(opcoes.percentualIamspe > 0)) {
-                throw new Error("Informe o percentual total do IAMSPE.");
-            }
+    function validarCaso() {
+        if (!casoSelecionado()) throw new Error("Escolha um caso para continuar.");
+        atualizarCompetencias();
+    }
+
+    function validarPerfil() {
+        if (!rubricasRecebidasSelecionadas().length) {
+            throw new Error("Selecione ao menos uma rubrica recebida para calcular a ocupação do teto.");
         }
-        if (estado.passo === 3) {
-            validarVerbas();
-            renderConferencia();
+        const opcoes = opcoesDescontos();
+        if (opcoes.complementarAtiva && !(opcoes.percentualComplementar > 0)) {
+            throw new Error("Informe o percentual da previdência complementar.");
         }
-        if (estado.passo === 4) salvarConferencia();
-        if (estado.passo === 5) renderResultado();
+        if (opcoes.iamspeAtivo && !(opcoes.percentualIamspe > 0)) {
+            throw new Error("Informe o percentual total do IAMSPE.");
+        }
+        validarVerbas();
+    }
+
+    function salvarConferenciaSeVisivel() {
+        if (!estado.conferenciaRenderizada || !porId("corpoConferencia")?.children.length) return;
+        salvarConferencia();
+    }
+
+    function prepararPerfil() {
+        validarCaso();
+        renderConferencia();
+        estado.conferenciaRenderizada = true;
+        estado.visitouPerfil = true;
+    }
+
+    function prepararResultado() {
+        validarCaso();
+        validarPerfil();
+        salvarConferenciaSeVisivel();
+        renderResultado();
+    }
+
+    function atualizarProgresso() {
+        document.querySelectorAll("#wizardProgress li").forEach((item, indice) => {
+            const numero = indice + 1;
+            item.classList.toggle("active",
+                numero === estado.passo
+                || numero === 1
+                || (numero === 2 && estado.visitouPerfil)
+                || (numero === 3 && Boolean(estado.resultado))
+            );
+            item.classList.toggle("current", numero === estado.passo);
+            const acessivel = numero === 1 || (numero === 2 && Boolean(casoSelecionado())) || (numero === 3 && Boolean(estado.resultado));
+            item.classList.toggle("reachable", acessivel);
+            item.tabIndex = acessivel ? 0 : -1;
+            item.setAttribute("role", "button");
+        });
     }
 
     function mostrarPasso(novoPasso) {
-        estado.passo = Math.min(6, Math.max(1, novoPasso));
+        estado.passo = Math.min(3, Math.max(1, novoPasso));
         document.querySelectorAll(".wizard-step").forEach((secao) => {
             secao.classList.toggle("d-none", Number(secao.dataset.step) !== estado.passo);
         });
-        document.querySelectorAll("#wizardProgress li").forEach((item, indice) => {
-            item.classList.toggle("active", indice + 1 <= estado.passo);
-        });
-        porId("voltar").classList.toggle("d-none", estado.passo === 1);
-        porId("avancar").classList.toggle("d-none", estado.passo === 6);
-        porId("avancar").textContent = textoAvancar();
+        atualizarAcoes();
+        const fontes = document.querySelector(".sources");
+        if (fontes) fontes.classList.toggle("d-none", estado.passo !== 3);
+        const titulo = document.querySelector(`.wizard-step[data-step="${estado.passo}"] h1`);
+        if (titulo) titulo.setAttribute("tabindex", "-1");
         window.scrollTo({ top: 0, behavior: "smooth" });
+        if (titulo) titulo.focus({ preventScroll: true });
     }
 
-    function casoPadraoSelecionado() {
-        const valor = document.querySelector("input[name='casoPadrao']:checked")?.value;
-        return valor && valor !== "personalizado";
-    }
-
-    function atualizarAtalho() {
-        const grupo = porId("grupoValidarPasso");
-        if (grupo) grupo.classList.toggle("d-none", !casoPadraoSelecionado());
+    function atualizarAcoes() {
+        const valor = casoSelecionado();
         const avancar = porId("avancar");
-        if (avancar && estado.passo !== 6) avancar.textContent = textoAvancar();
-    }
-
-    function textoAvancar() {
-        if (estado.passo === 5) return "Calcular resultado";
-        const check = porId("validarPassoAPasso");
-        if (estado.passo === 1 && casoPadraoSelecionado() && check && !check.checked) return "Ver resultado";
-        return "Continuar";
-    }
-
-    function prepararResultadoDireto() {
-        const origem = estado.passo;
-        try {
-            for (let passo = 1; passo <= 5; passo += 1) {
-                estado.passo = passo;
-                validarPasso();
-            }
-        } catch (erro) {
-            estado.passo = origem;
-            throw erro;
+        const voltar = porId("voltar");
+        const revisar = porId("revisarDados");
+        const atalho = valor && valor !== "personalizado";
+        voltar.classList.toggle("d-none", estado.passo === 1);
+        revisar.classList.toggle("d-none", !(estado.passo === 1 && atalho));
+        avancar.classList.toggle("d-none", estado.passo === 3);
+        voltar.textContent = estado.passo === 3 && estado.origemResultado !== 2 && !estado.visitouPerfil
+            ? "Trocar caso"
+            : "Voltar";
+        atualizarProgresso();
+        if (estado.passo === 3) return;
+        if (!valor) {
+            avancar.disabled = true;
+            avancar.textContent = "Escolha um caso";
+            return;
         }
+        avancar.disabled = false;
+        if (estado.passo === 1) avancar.textContent = atalho ? "Calcular resultado" : "Continuar";
+        else avancar.textContent = "Calcular resultado";
     }
 
     function avancar() {
         limparErro();
         try {
-            const check = porId("validarPassoAPasso");
-            if (estado.passo === 1 && casoPadraoSelecionado() && check && !check.checked) {
-                prepararResultadoDireto();
-                mostrarPasso(6);
+            if (estado.passo === 1) {
+                const valor = casoSelecionado();
+                if (!valor) throw new Error("Escolha um caso para continuar.");
+                if (valor === "personalizado") {
+                    prepararPerfil();
+                    mostrarPasso(2);
+                    return;
+                }
+                estado.origemResultado = 1;
+                prepararResultado();
+                mostrarPasso(3);
                 return;
             }
-            validarPasso();
-            mostrarPasso(estado.passo + 1);
+            if (estado.passo === 2) {
+                estado.origemResultado = 2;
+                prepararResultado();
+                mostrarPasso(3);
+            }
+        } catch (erro) {
+            mostrarErro(erro.message || "Confira as informações antes de continuar.");
+        }
+    }
+
+    function revisarDados() {
+        limparErro();
+        try {
+            prepararPerfil();
+            mostrarPasso(2);
         } catch (erro) {
             mostrarErro(erro.message || "Confira as informações antes de continuar.");
         }
@@ -688,10 +887,40 @@
 
     function voltar() {
         limparErro();
-        if (estado.passo === 4) {
-            try { salvarConferencia(); } catch (_) { /* preserva campos válidos ao voltar */ }
+        if (estado.passo === 2) {
+            try { salvarConferenciaSeVisivel(); } catch (_) { /* preserva campos válidos ao voltar */ }
+            mostrarPasso(1);
+            return;
         }
-        mostrarPasso(estado.passo - 1);
+        if (estado.passo === 3) {
+            mostrarPasso(estado.origemResultado === 2 || estado.visitouPerfil ? 2 : 1);
+        }
+    }
+
+    function irParaPasso(destino) {
+        limparErro();
+        try {
+            if (destino === estado.passo) return;
+            if (destino === 1) {
+                if (estado.passo === 2) {
+                    try { salvarConferenciaSeVisivel(); } catch (_) { /* preserva campos válidos */ }
+                }
+                mostrarPasso(1);
+                return;
+            }
+            if (destino === 2) {
+                prepararPerfil();
+                mostrarPasso(2);
+                return;
+            }
+            if (destino === 3) {
+                estado.origemResultado = estado.passo;
+                prepararResultado();
+                mostrarPasso(3);
+            }
+        } catch (erro) {
+            mostrarErro(erro.message || "Confira as informações antes de continuar.");
+        }
     }
 
     function csvCelula(valor) {
@@ -749,27 +978,32 @@
     function iniciar() {
         renderFuncoes();
         renderRubricasRecebidas();
-        atualizarCompetencias();
         renderVerbas();
         renderFontes();
-        const casoInicial = document.querySelector("input[name='casoPadrao']:checked")?.value;
-        if (casoInicial && casoInicial !== "personalizado") aplicarCasoPadrao(casoInicial);
+        atualizarPainelCaso();
+        mostrarPasso(1);
         porId("avancar").addEventListener("click", avancar);
         porId("voltar").addEventListener("click", voltar);
+        porId("revisarDados").addEventListener("click", revisarDados);
         document.querySelectorAll("input[name='casoPadrao']").forEach((opcao) => {
             opcao.addEventListener("change", (evento) => aplicarCasoPadrao(evento.target.value));
         });
-        porId("validarPassoAPasso").addEventListener("change", atualizarAtalho);
-        atualizarAtalho();
-        if (casoPadraoSelecionado() && !porId("validarPassoAPasso").checked) {
-            try {
-                prepararResultadoDireto();
-                mostrarPasso(6);
-            } catch (erro) {
-                mostrarPasso(1);
-                mostrarErro(erro.message || "Confira as informações antes de continuar.");
-            }
-        }
+        ["dataInicio", "dataFim"].forEach((id) => {
+            porId(id).addEventListener("change", () => {
+                estado.overrides = {};
+                estado.conferenciaRenderizada = false;
+                estado.resultado = null;
+                try {
+                    atualizarCompetencias();
+                } catch (_) { /* o aviso aparece ao avançar */ }
+                preencherDatasComPeriodo();
+                atualizarPainelCaso();
+            });
+        });
+        porId("rubricasRecebidas").addEventListener("change", () => {
+            estado.rubricasRecebidasPorCompetencia = {};
+            estado.conferenciaRenderizada = false;
+        });
         porId("cargoRetro").addEventListener("change", filtrarFuncoesPorCargo);
         porId("exportarCsv").addEventListener("click", exportarCsv);
         porId("imprimirRelatorio").addEventListener("click", () => window.print());
@@ -778,6 +1012,18 @@
         });
         porId("iamspeAtivo").addEventListener("change", (evento) => {
             porId("percentualIamspe").disabled = !evento.target.checked;
+        });
+        porId("wizardProgress").addEventListener("click", (evento) => {
+            const item = evento.target.closest("[data-goto]");
+            if (!item || !item.classList.contains("reachable")) return;
+            irParaPasso(Number(item.dataset.goto));
+        });
+        porId("wizardProgress").addEventListener("keydown", (evento) => {
+            if (evento.key !== "Enter" && evento.key !== " ") return;
+            const item = evento.target.closest("[data-goto]");
+            if (!item || !item.classList.contains("reachable")) return;
+            evento.preventDefault();
+            irParaPasso(Number(item.dataset.goto));
         });
         porId("adicionarPersonalizada").addEventListener("click", () => {
             const verba = {
@@ -789,11 +1035,19 @@
             estado.personalizadas.push(verba);
             porId("verbasDevidas").insertAdjacentHTML("beforeend", cardVerba(verba, true));
         });
-        porId("verbasDevidas").addEventListener("click", (evento) => {
+        const aoClicarVerba = (evento) => {
             const botao = evento.target.closest(".remover-personalizada");
             if (!botao) return;
             estado.personalizadas = estado.personalizadas.filter((item) => item.id !== Number(botao.dataset.id));
             botao.closest(".due-card").remove();
+        };
+        porId("verbasDevidas").addEventListener("click", aoClicarVerba);
+        porId("verbasSecundarias").addEventListener("click", aoClicarVerba);
+        porId("verbasDevidas").addEventListener("change", (evento) => {
+            if (evento.target.classList.contains("verba-ativa")) organizarVerbas();
+        });
+        porId("verbasSecundarias").addEventListener("change", (evento) => {
+            if (evento.target.classList.contains("verba-ativa")) organizarVerbas();
         });
         let detalhesAbertos = [];
         window.addEventListener("beforeprint", () => {
@@ -807,5 +1061,15 @@
         });
     }
 
-    document.addEventListener("DOMContentLoaded", iniciar);
+    document.addEventListener("DOMContentLoaded", () => {
+        try {
+            iniciar();
+        } catch (erro) {
+            const alerta = document.getElementById("mensagemErro");
+            if (alerta) {
+                alerta.textContent = erro.message || "Não foi possível iniciar a calculadora.";
+                alerta.classList.remove("d-none");
+            }
+        }
+    });
 })();

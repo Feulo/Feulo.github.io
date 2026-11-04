@@ -6,7 +6,7 @@
     <title>Calculadora de verbas retroativas — SEFAZ/SP</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link href="./css/base.css" rel="stylesheet">
-    <link href="./css/retroativos.css" rel="stylesheet">
+    <link href="./css/retroativos.css?v=20261104h" rel="stylesheet">
     <script src="./js/site-config.js"></script>
     <script src="./js/acesso.js"></script>
 </head>
@@ -22,69 +22,84 @@
 
     <main class="container py-4">
         <div class="alert alert-light border mb-4">
-            Este assistente recalcula valores <strong>brutos e líquidos</strong>, mês a mês, com as tabelas históricas de previdência e IRRF. Não inclui correção monetária ou juros.
+            Recalcula valores <strong>brutos e líquidos</strong>, mês a mês, com as tabelas históricas de previdência e IRRF. Não inclui correção monetária ou juros.
         </div>
 
         <ol class="wizard-progress" id="wizardProgress" aria-label="Progresso do cálculo">
-            <li class="active">Período</li>
-            <li>Remuneração</li>
-            <li>Verbas faltantes</li>
-            <li>Conferência</li>
-            <li>Decisão judicial</li>
-            <li>Resultado</li>
+            <li class="active" data-goto="1">Caso</li>
+            <li data-goto="2">Perfil</li>
+            <li data-goto="3">Resultado</li>
         </ol>
 
         <div id="mensagemErro" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
 
         <section class="wizard-step" data-step="1">
-            <p class="step-kicker">Etapa 1 de 6</p>
-            <h1>Qual período precisa ser recalculado?</h1>
-            <p class="text-muted">Comece por um caso padrão da turma 2026 ou preencha um período personalizado. O ATIN (Nos Conformes) é líquido, extra teto e só devido no mês seguinte ao ingresso.</p>
-            <fieldset class="mb-4">
-                <legend class="h5">Caso padrão</legend>
-                <div class="case-grid" id="casosPadrao" role="radiogroup" aria-label="Caso padrão">
-                    <label class="case-card">
-                        <input type="radio" name="casoPadrao" value="turma-2026-ti" checked>
-                        <strong>Turma 2026 — TI</strong>
-                        <span>AFR I, função Assistente Fiscal. Ingresso em 14/08/2026. Agosto recebeu só o vencimento básico proporcional. Em setembro recebe VB + ATIN líquido; faltam PP e pró-labore.</span>
-                    </label>
-                    <label class="case-card">
-                        <input type="radio" name="casoPadrao" value="turma-2026-gt">
-                        <strong>Turma 2026 — GT</strong>
-                        <span>FDT sem função. Ingresso em 14/08/2026. Agosto recebeu só o vencimento básico proporcional. A produtividade de agosto é paga em setembro.</span>
-                    </label>
-                    <label class="case-card">
-                        <input type="radio" name="casoPadrao" value="personalizado">
-                        <strong>Caso personalizado</strong>
-                        <span>Informe as datas e as rubricas manualmente.</span>
-                    </label>
-                </div>
-                <div id="descricaoCasoPadrao" class="form-text mt-2">
-                    Escolher TI ou GT preenche período, função, o que já foi pago e o que ficou faltando.
-                </div>
-                <div class="form-check mt-3" id="grupoValidarPasso">
-                    <input class="form-check-input" id="validarPassoAPasso" type="checkbox">
-                    <label class="form-check-label small" for="validarPassoAPasso">Validar passo a passo</label>
-                    <div class="form-text">Desligado, o caso padrão abre direto o resultado. Voltar continua uma etapa de cada vez.</div>
-                </div>
-            </fieldset>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="dataInicio">Em qual dia começou o período?</label>
-                    <input class="form-control form-control-lg" id="dataInicio" type="date" value="2023-01-01" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="dataFim">Em qual dia terminou o período?</label>
-                    <input class="form-control form-control-lg" id="dataFim" type="date" value="2026-09-23" required>
-                </div>
+            <p class="step-kicker">Etapa 1 de 3</p>
+            <h1>Qual é o seu caso?</h1>
+            <p class="text-muted">Os atalhos da turma 2026 já vêm com período, função e o que faltou pagar. Para qualquer outro recálculo, escolha um período personalizado.</p>
+            <div class="case-grid" id="casosPadrao" role="radiogroup" aria-label="Caso">
+                <label class="case-card">
+                    <input type="radio" name="casoPadrao" value="turma-2026-ti">
+                    <strong>Turma 2026 — TI</strong>
+                    <span>Assistente Fiscal, ingresso em 14/08/2026. De agosto a outubro a folha pagou só vencimento básico e ATIN. Faltam prêmio de produtividade e pró-labore.</span>
+                </label>
+                <label class="case-card">
+                    <input type="radio" name="casoPadrao" value="turma-2026-gt">
+                    <strong>Turma 2026 — GT</strong>
+                    <span>Fiscalização direta sem função, ingresso em 14/08/2026. Agosto pagou só o vencimento básico. A produtividade de agosto entra em setembro.</span>
+                </label>
+                <label class="case-card">
+                    <input type="radio" name="casoPadrao" value="personalizado">
+                    <strong>Outro período</strong>
+                    <span>Informe as datas, o cargo e as verbas que ficaram faltando.</span>
+                </label>
             </div>
-            <div id="resumoParcial" class="form-text mt-3">Meses incompletos serão identificados ao continuar.</div>
+
+            <div id="painelCaso" class="d-none mt-4">
+                <div id="resumoCaso" class="case-summary d-none">
+                    <h2 class="h6">O que este atalho já assume</h2>
+                    <ul id="listaResumoCaso"></ul>
+                </div>
+                <div id="blocoPeriodo">
+                    <details id="detalhePeriodo">
+                        <summary id="resumoPeriodo">Período</summary>
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <label class="form-label" for="dataInicio">Em qual dia começou o período?</label>
+                                <input class="form-control form-control-lg" id="dataInicio" type="date" value="2026-08-14" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="dataFim">Em qual dia terminou o período?</label>
+                                <input class="form-control form-control-lg" id="dataFim" type="date" value="2026-10-31" required>
+                            </div>
+                        </div>
+                        <div id="resumoParcial" class="form-text mt-3">Meses incompletos serão identificados ao continuar.</div>
+                    </details>
+                </div>
+                <fieldset class="prevcom-card mt-3" id="blocoPrevcom">
+                    <legend class="h6 mb-2">Você aderiu à previdência complementar (SP-Prevcom)?</legend>
+                    <p class="small text-muted mb-3">Quem entrou a partir de 2019 pode aderir. O percentual incide só sobre o que passa do teto do RGPS do mês e muda o líquido do retroativo.</p>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" id="complementarAtiva" type="checkbox">
+                        <label class="form-check-label fw-semibold" for="complementarAtiva">Sim, aderi à Prevcom</label>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small" for="percentualComplementar">Percentual da adesão (%)</label>
+                            <input class="form-control" id="percentualComplementar" type="number" min="0" max="100" step="0.5" value="7.5" disabled>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="form-text">O valor mais comum da alíquota do participante é 7,5%. Deixe desligado se não aderiu.</div>
+                        </div>
+                    </div>
+                </fieldset>
+            </div>
         </section>
 
         <section class="wizard-step d-none" data-step="2">
-            <p class="step-kicker">Etapa 2 de 6</p>
-            <h1>O que você recebia normalmente?</h1>
-            <p class="text-muted">Essas informações permitem calcular cada rubrica em cotas e descobrir quanto do teto já estava ocupado.</p>
+            <p class="step-kicker">Etapa 2 de 3</p>
+            <h1>Confira o perfil e o que ficou faltando</h1>
+            <p class="text-muted">O recálculo usa o cargo, a função e as rubricas abaixo. Abra as opções avançadas só se precisar corrigir um mês ou incluir reflexo judicial.</p>
             <div id="resumoRubricasCaso" class="alert alert-info d-none"></div>
             <div class="row g-3">
                 <div class="col-md-6">
@@ -117,25 +132,16 @@
                         <option value="teto-rgps" selected>RPPS pós-reforma</option>
                         <option value="RPPS">RPPS pré-reforma</option>
                     </select>
-                    <div class="form-text">Pós-reforma: 11% até o salário mínimo, 12% até a faixa seguinte e 14% até o teto do RGPS do mês (LC 1.354/2020). Pré-reforma: inclui 16% sobre o que passa desse teto.</div>
+                    <div class="form-text">Pós-reforma para no teto do RGPS. Pré-reforma inclui 16% acima desse teto.</div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="dependentesIRRetro">Dependentes para IRRF</label>
                     <input class="form-control" id="dependentesIRRetro" type="number" min="0" max="30" value="0">
                 </div>
             </div>
-            <fieldset class="mt-4">
-                <legend class="h5">Outros descontos</legend>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <div class="form-check form-switch">
-                            <input class="form-check-input" id="complementarAtiva" type="checkbox">
-                            <label class="form-check-label fw-semibold" for="complementarAtiva">Previdência complementar</label>
-                        </div>
-                        <label class="form-label small mt-2" for="percentualComplementar">Percentual (%)</label>
-                        <input class="form-control" id="percentualComplementar" type="number" min="0" max="100" step="0.01" value="7.5" disabled>
-                        <div class="form-text">O percentual incide só sobre o que excede o teto do RGPS do mês.</div>
-                    </div>
+            <details class="advanced-block mt-4" id="blocoDescontosExtras">
+                <summary>IAMSPE</summary>
+                <div class="row g-3 mt-1">
                     <div class="col-md-6">
                         <div class="form-check form-switch">
                             <input class="form-check-input" id="iamspeAtivo" type="checkbox">
@@ -143,71 +149,69 @@
                         </div>
                         <label class="form-label small mt-2" for="percentualIamspe">Percentual total (%)</label>
                         <input class="form-control" id="percentualIamspe" type="number" min="0" max="100" step="0.01" value="2" disabled>
-                        <div class="form-text">Informe a soma das alíquotas do titular, dependentes e agregados.</div>
+                        <div class="form-text">Informe a soma das alíquotas do titular, dependentes e agregados. A Prevcom é escolhida na primeira etapa.</div>
                     </div>
                 </div>
-            </fieldset>
+            </details>
             <fieldset class="mt-4">
-                <legend class="h5">Quais rubricas já foram recebidas?</legend>
-                <p class="text-muted small">Desmarque somente o que não aparecia normalmente na folha.</p>
+                <legend class="h5">O que já entrou na folha?</legend>
+                <p class="text-muted small mb-2" id="ajudaRubricas">Desmarque somente o que não aparecia normalmente na folha.</p>
                 <div id="rubricasRecebidas" class="check-grid"></div>
             </fieldset>
+            <fieldset class="mt-4">
+                <legend class="h5">Quais verbas deixaram de ser pagas?</legend>
+                <p class="text-muted small">Cada verba pode ter o próprio intervalo. Os valores de cargo são calculados automaticamente.</p>
+                <div id="verbasDevidas"></div>
+                <details class="advanced-block d-none mt-3" id="grupoOutrasVerbas">
+                    <summary>Outras verbas</summary>
+                    <div id="verbasSecundarias" class="mt-3"></div>
+                </details>
+                <button class="btn btn-outline-primary mt-3" id="adicionarPersonalizada" type="button">Adicionar outra verba</button>
+            </fieldset>
+            <details class="advanced-block mt-4" id="blocoConferencia">
+                <summary>Conferir valores mês a mês</summary>
+                <p class="text-muted small mt-2">O bruto sujeito a teto e o teto são sugeridos pelo sistema. O ATIN aparece à parte, como valor líquido extra teto, e não entra no abate.</p>
+                <div class="table-responsive review-table">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Competência</th>
+                                <th>Dias</th>
+                                <th>Bruto sujeito a teto</th>
+                                <th>Indenizatórias extra teto</th>
+                                <th>Teto vigente</th>
+                                <th>Fonte</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoConferencia"></tbody>
+                    </table>
+                </div>
+            </details>
+            <details class="advanced-block mt-3" id="blocoJudicial">
+                <summary>Reflexos judiciais de 13º e férias</summary>
+                <div class="service-option mt-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" id="servicoPR" type="checkbox">
+                        <label class="form-check-label fw-semibold" for="servicoPR">Reflexo da PR em 13º salário e férias + 1/3</label>
+                    </div>
+                    <p class="small text-muted mb-0">Calcula os avos mensais quando houver pelo menos 15 dias trabalhados. O 13º e as férias não entram no abate teto nem nos descontos do mês.</p>
+                </div>
+                <div class="service-option d-none" hidden>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" id="servicoQuinquenio" type="checkbox">
+                        <label class="form-check-label fw-semibold" for="servicoQuinquenio">Reflexos do quinquênio em 13º e férias + 1/3</label>
+                    </div>
+                    <div class="form-check mt-2 ms-4">
+                        <input class="form-check-input" id="incluirQuinquenioPrincipal" type="checkbox">
+                        <label class="form-check-label small" for="incluirQuinquenioPrincipal">Incluir também a diferença mensal principal do quinquênio</label>
+                    </div>
+                </div>
+            </details>
         </section>
 
         <section class="wizard-step d-none" data-step="3">
-            <p class="step-kicker">Etapa 3 de 6</p>
-            <h1>Quais verbas deixaram de ser pagas?</h1>
-            <p class="text-muted">Cada verba pode ter seu próprio intervalo. Os valores de cargo são calculados automaticamente.</p>
-            <div id="verbasDevidas"></div>
-            <button class="btn btn-outline-primary mt-2" id="adicionarPersonalizada" type="button">Adicionar outra verba</button>
-        </section>
-
-        <section class="wizard-step d-none" data-step="4">
-            <p class="step-kicker">Etapa 4 de 6</p>
-            <h1>Confira os valores de cada mês</h1>
-            <p class="text-muted">O bruto sujeito a teto e o teto são sugeridos pelo sistema. O ATIN aparece à parte, como valor líquido extra teto, e não entra no abate.</p>
-            <div class="table-responsive review-table">
-                <table class="table table-sm align-middle">
-                    <thead>
-                        <tr>
-                            <th>Competência</th>
-                            <th>Dias</th>
-                            <th>Bruto sujeito a teto</th>
-                            <th>Indenizatórias extra teto</th>
-                            <th>Teto vigente</th>
-                            <th>Fonte</th>
-                        </tr>
-                    </thead>
-                    <tbody id="corpoConferencia"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <section class="wizard-step d-none" data-step="5">
-            <p class="step-kicker">Etapa 5 de 6</p>
-            <h1>Existe uma decisão judicial para recalcular reflexos?</h1>
-            <p class="text-muted">Ative somente os itens reconhecidos no seu processo ou título executivo.</p>
-            <div class="service-option">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" id="servicoPR" type="checkbox">
-                    <label class="form-check-label fw-semibold" for="servicoPR">Reflexo da PR em 13º salário e férias + 1/3</label>
-                </div>
-                <p class="small text-muted mb-0">Calcula os avos mensais quando houver pelo menos 15 dias trabalhados. O 13º e as férias não entram no abate teto nem nos descontos do mês.</p>
-            </div>
-            <div class="service-option d-none" hidden>
-                <div class="form-check form-switch">
-                    <input class="form-check-input" id="servicoQuinquenio" type="checkbox">
-                    <label class="form-check-label fw-semibold" for="servicoQuinquenio">Reflexos do quinquênio em 13º e férias + 1/3</label>
-                </div>
-                <div class="form-check mt-2 ms-4">
-                    <input class="form-check-input" id="incluirQuinquenioPrincipal" type="checkbox">
-                    <label class="form-check-label small" for="incluirQuinquenioPrincipal">Incluir também a diferença mensal principal do quinquênio</label>
-                </div>
-            </div>
-        </section>
-
-        <section class="wizard-step d-none" data-step="6">
-            <p class="step-kicker">Etapa 6 de 6</p>
+            <p class="step-kicker">Etapa 3 de 3</p>
+            <div id="bannerCaso" class="case-banner d-none"></div>
             <h1>Resultado do recálculo</h1>
             <div class="summary-grid" aria-live="polite">
                 <div><span>Total bruto devido</span><strong id="totalBruto">—</strong></div>
@@ -246,10 +250,11 @@
 
         <div class="wizard-actions mt-4 no-print">
             <button class="btn btn-outline-secondary d-none" id="voltar" type="button">Voltar</button>
-            <button class="btn btn-primary ms-auto" id="avancar" type="button">Continuar</button>
+            <button class="btn btn-outline-primary d-none" id="revisarDados" type="button">Revisar dados</button>
+            <button class="btn btn-primary ms-auto" id="avancar" type="button" disabled>Escolha um caso</button>
         </div>
 
-        <section class="sources mt-5">
+        <section class="sources mt-5 d-none">
             <h2 class="h5">Fontes dos tetos</h2>
             <p class="small text-muted mb-2">A cota continua sendo o teto estadual ÷ 12.000. A partir de 2027, o abate usa o teto federal, o subsídio dos ministros do STF (R$ 46.366,19).</p>
             <ul id="listaFontes" class="small"></ul>
@@ -258,10 +263,10 @@
         </section>
     </main>
 
-    <script src="./js/domain/remuneracaoData.js"></script>
+    <script src="./js/domain/remuneracaoData.js?v=20261104h"></script>
     <script src="./js/retroativos/calcCore.js"></script>
     <script src="./js/retroativos/servicosJudiciais.js"></script>
     <script src="./js/retroativos/descontosHistoricos.js"></script>
-    <script src="./js/retroativos/wizard.js"></script>
+    <script src="./js/retroativos/wizard.js?v=20261104i"></script>
 </body>
 </html>
