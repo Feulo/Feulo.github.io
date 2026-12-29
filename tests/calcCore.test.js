@@ -118,6 +118,7 @@ test("deriva a cota do teto da competência", () => {
     assert.equal(Data.tetoNaCompetencia("2025-07").valor, 36301.53);
     assert.equal(Math.round(Data.valorCota("2025-06") * 10000), 28813);
     assert.equal(Math.round(Data.valorCota("2026-04") * 10000), 30253);
+    assert.equal(Data.tetoNaCompetencia("2026-12").valor, 36301.53);
     assert.equal(Data.tetoNaCompetencia("2027-01").valor, 46366.19);
     assert.equal(Math.round(Data.valorCota("2027-01") * 10000), 30253);
 });
@@ -159,6 +160,7 @@ test("o adicional de transporte é indenizatório e só existe na fiscalização
 test("calcula ATIN em 300 UFESPs pela competência", () => {
     assert.equal(Data.calcularRubricasPerfil({ cargo: 1, funcaoId: 39, icm: 0 }, "2025-06").atin, 11106);
     assert.equal(Data.calcularRubricasPerfil({ cargo: 1, funcaoId: 39, icm: 0 }, "2026-06").atin, 11526);
+    assert.equal(Data.calcularRubricasPerfil({ cargo: 1, funcaoId: 39, icm: 0 }, "2027-01").atin, 12021);
 });
 
 function perfilTurma(funcaoId, competencia) {

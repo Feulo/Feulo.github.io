@@ -7,7 +7,7 @@
 
     const FONTE_INSS = "https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-historico";
     const FONTE_IR = "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas";
-    const FONTE_RPPS = "https://portal.fazenda.sp.gov.br/servicos/folha/Paginas/Contribuicao_Previdenciaria_Servidores_Ativos.aspx";
+    const FONTE_RPPS = "https://www.sggd.sp.gov.br/sgp/folha-de-pagamento/contribuicao-previdenciaria";
 
     const PREVIDENCIA = [
         { inicio: "2021-01", fim: "2021-12", minimo: 1100, limiteRpps2: 3160.45, faixas: [1100, 2203.48, 3305.22, 6433.57] },

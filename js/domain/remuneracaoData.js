@@ -46,8 +46,8 @@
             fim: "2099-12",
             valor: 46366.19,
             baseDaCota: false,
-            norma: "Teto federal — subsídio dos ministros do STF, Lei nº 14.520/2023",
-            fonte: "http://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14520.htm"
+            norma: "CF/88, art. 37, § 18, incluído pela EC nº 132/2023 — teto dos servidores da União",
+            fonte: "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm"
         }
     ];
 
@@ -57,9 +57,10 @@
         { inicio: "2023-01", fim: "2023-12", valor: 34.26 },
         { inicio: "2024-01", fim: "2024-12", valor: 35.36 },
         { inicio: "2025-01", fim: "2025-12", valor: 37.02 },
-        { inicio: "2026-01", fim: "2099-12", valor: 38.42 }
+        { inicio: "2026-01", fim: "2026-12", valor: 38.42 },
+        { inicio: "2027-01", fim: "2099-12", valor: 40.07 }
     ];
-    const FONTE_UFESP = "https://portal.fazenda.sp.gov.br/Noticias/Paginas/ufesp2026.aspx";
+    const FONTE_UFESP = "https://legislacao.fazenda.sp.gov.br/Paginas/ValoresDaUFESP.aspx";
 
     const VB_COTAS = [4300, 4550, 4800, 5200, 5600, 6000];
 

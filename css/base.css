@@ -843,8 +843,12 @@ header nav a:hover {
     display: block;
     margin-top: 0.15rem;
     font-size: 0.74rem;
-    color: #dbeafe;
+    color: #64748b;
     font-variant-numeric: tabular-nums;
+}
+
+.portal-kpi-destaque small {
+    color: #dbeafe;
 }
 
 .portal-kpi-destaque {
@@ -896,6 +900,24 @@ header nav a:hover {
     width: auto;
     min-width: 175px;
     font-size: 0.84rem;
+}
+
+.portal-controle-check {
+    font-weight: 600;
+}
+
+.portal-controle-check .form-check-input {
+    margin: 0;
+}
+
+.portal-nota-judicial {
+    margin: 0 0 0.85rem;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.82rem;
+    color: var(--cor-texto);
+    background: #f4f7fb;
+    border-left: 4px solid var(--cor-primaria);
+    border-radius: 0.4rem;
 }
 
 .portal-card-tabela {
@@ -1026,6 +1048,14 @@ header nav a:hover {
 .portal-col-mes {
     white-space: nowrap;
     padding-left: 0.85rem !important;
+}
+
+.portal-dias-alim {
+    display: block;
+    margin-top: 0.1rem;
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 500;
 }
 
 .portal-mes-wrap {

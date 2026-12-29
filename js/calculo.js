@@ -1,13 +1,14 @@
-// Valores atualizados até 04/2026.
-const VALOR_UFESP = 38.42;
-const VALOR_REFEICAO = 55;
+// UFESP 2027: R$ 40,07 (Comunicado DICAR 89/2026).
+const VALOR_UFESP = 40.07;
+const VALOR_REFEICAO = 80;
 const TETO_SP = 36301.53;
 const TETO_STF = 46366.19;
+// CF/88, art. 37, § 18 (EC 132/2023): o auditor sujeita-se ao teto da União.
+const TETO_AUDITOR = TETO_STF;
 // Subsídio de desembargador: 90,25% do STF. Cartilha CNJ, ago/2026: R$ 41.845,49.
 const TETO_DESEMBARGADOR = 41845.49;
 const TETO_INSS = 8475.55;
-// Última quota calculada cuja tabela foi lida por inteiro: competência jul/2025,
-// Portaria DGEP 03, de 30/03/2026, competência fevereiro/2026.
+// Última quota calculada publicada: Portaria DGEP 11, de 27/11/2026, competência novembro/2026.
 const QUOTA_CALCULADA_PUBLICADA = 5.908;
 const VALOR_NOS_CONFORMES = 300 * VALOR_UFESP; 
 const SALARIO_MINIMO = 1621.00;
@@ -395,7 +396,7 @@ function gerarRelatorioCenarios() {
     const painel = document.getElementById("relatorioCenarios");
     if (!painel) return;
     const entrada = lerEntrada();
-    const hoje = folhaNoLimite(entrada, TETO_SP, TETO_SP);
+    const hoje = folhaNoLimite(entrada, TETO_AUDITOR, TETO_SP);
     const futuros = FUTUROS_COTA.map((futuro, indice) => {
         const atual = folhaNoLimite(entrada, futuro.governador, futuro.governador);
         const hibrido = folhaNoLimite(entrada, futuro.stf, futuro.governador);
@@ -423,7 +424,7 @@ function gerarRelatorioCenarios() {
     painel.classList.remove("d-none");
     painel.innerHTML = `
         <div class="secao fs-5 fw-bold text-primary mb-2 border-start border-primary border-4 ps-2 bg-light">Evolução do vencimento e a perda da cota</div>
-        <p class="text-muted">O cálculo usa o cargo, a função e os demais dados que você informou. Em cada futuro, a linha vermelha é o que se deixa de receber por mês se o teto for o do STF e a cota continuar a do governador.${abaixoDoTeto ? " Neste perfil o vencimento ainda não encosta no teto: subir só o teto não muda o salário, e a diferença vem da cota." : ""}</p>
+        <p class="text-muted">O cálculo usa o cargo, a função e os demais dados que você informou. Em cada futuro, a linha vermelha é o que se deixa de receber por mês se o teto for o do STF e a cota continuar a do governador.${abaixoDoTeto ? " Neste perfil o vencimento ainda não encosta no teto do STF: a diferença vem da cota." : ""}</p>
         <div class="cenario-grade">
             ${futuros.map((futuro) => `
                 <article class="cenario-card">
@@ -802,9 +803,9 @@ function mostrarLinha(id, visivel) {
 function calcSallary() {
     const entrada = lerEntrada();
     const atual = montarFolha(entrada);
-    const normal = montarFolha({ ...entrada, teto: TETO_SP, tetoDaCota: TETO_SP });
+    const normal = montarFolha({ ...entrada, teto: TETO_AUDITOR, tetoDaCota: TETO_SP });
     const nomeFuncao = document.getElementById("funcao").selectedOptions[0].text;
-    const folhaNormal = Math.abs(entrada.teto - TETO_SP) < 0.005 && Math.abs(entrada.tetoDaCota - TETO_SP) < 0.005;
+    const folhaNormal = Math.abs(entrada.teto - TETO_AUDITOR) < 0.005 && Math.abs(entrada.tetoDaCota - TETO_SP) < 0.005;
     const delta = atual.vencimentos - normal.vencimentos;
     const textoComparacao = folhaNormal || valorZerado(delta)
         ? ""
@@ -887,7 +888,7 @@ function calcSallary() {
     const labelAtin = document.getElementById("labelAtin");
     if (labelAtin) {
         if (entrada.transporte === "nos") {
-            labelAtin.innerHTML = `<span>(+) Nos Conformes</span> <span class="item-cotas">(300 UFESPs<sup><a href="#nota7">7</a></sup>)</span>`;
+            labelAtin.innerHTML = `<span>(+) Nos Conformes</span> <span class="item-cotas">(300 × ${numberToReal(VALOR_UFESP)}<sup><a href="#nota7">7</a></sup>)</span>`;
         } else {
             labelAtin.innerHTML = `<span>(+) Adicional de Transporte<sup><a href="#nota9">9</a></sup></span> <span class="item-cotas">(1710 cotas<sup><a href="#nota6">6</a></sup>)</span>`;
         }
@@ -956,6 +957,8 @@ function atualizarTetoEmComparacao() {
         let valor = Number(document.getElementById("tetoInformado").value);
         if (!Number.isFinite(valor) || valor < 0) valor = 0;
         tetoEmComparacao = { tipo: "informado", valor };
+    } else {
+        tetoEmComparacao = { tipo: "sp", valor: TETO_SP };
     }
     return tetoEmComparacao;
 }
@@ -964,40 +967,46 @@ function preencherComparacao(entrada, normal) {
     const painel = document.getElementById("comparacaoTeto");
     if (!painel) return;
     const comparacao = atualizarTetoEmComparacao();
-    const folhaAtual = Math.abs(entrada.teto - TETO_SP) < 0.005;
-    if (!comparacao || Math.abs(comparacao.valor - TETO_SP) < 0.005) {
+    const folhaAtual = Math.abs(entrada.teto - TETO_AUDITOR) < 0.005 && Math.abs(entrada.tetoDaCota - TETO_SP) < 0.005;
+    if (!comparacao) {
         painel.classList.add("d-none");
         return;
     }
 
-    const cotaGovernador = montarFolha({ ...entrada, teto: comparacao.valor, tetoDaCota: TETO_SP });
+    const tetoAlternativo = comparacao.tipo === "sp" || comparacao.tipo === "informado" ? comparacao.valor : TETO_SP;
+    const cotaGovernador = montarFolha({ ...entrada, teto: tetoAlternativo, tetoDaCota: TETO_SP });
     const cotaDesembargador = montarFolha({ ...entrada, teto: TETO_STF, tetoDaCota: TETO_DESEMBARGADOR });
-    const cotaTeto = montarFolha({ ...entrada, teto: comparacao.valor, tetoDaCota: comparacao.valor });
+    const tetoDaCotaCheia = comparacao.tipo === "informado" ? comparacao.valor : TETO_STF;
+    const cotaTeto = montarFolha({ ...entrada, teto: tetoDaCotaCheia, tetoDaCota: tetoDaCotaCheia });
     const nomeGovernador = document.getElementById("cmp-cota-governador-nome");
     const nomeCotaTeto = document.getElementById("cmp-cota-teto-nome");
     const linhaDesembargador = document.querySelector('#comparacaoTeto [data-cenario="cota-desembargador"]');
-    const mostraDesembargador = comparacao.tipo === "stf" || comparacao.tipo === "hibrido";
+    const mostraDesembargador = comparacao.tipo !== "informado";
     if (linhaDesembargador) linhaDesembargador.classList.toggle("d-none", !mostraDesembargador);
     if (nomeGovernador && nomeCotaTeto) {
-        if (comparacao.tipo === "stf" || comparacao.tipo === "hibrido") {
-            nomeGovernador.textContent = "Teto STF e Cota governador";
-            nomeCotaTeto.textContent = "Teto e cota STF";
-        } else {
+        if (comparacao.tipo === "informado") {
             nomeGovernador.textContent = "Teto informado e cota do Governador";
             nomeCotaTeto.textContent = "Teto e cota informados";
+        } else {
+            nomeGovernador.textContent = "Teto e cota do Governador";
+            nomeCotaTeto.textContent = "Teto e cota STF";
         }
     }
     const linhas = [
-        ["folha", normal, TETO_SP],
-        ["cota-governador", cotaGovernador, comparacao.valor],
+        ["folha", normal, TETO_AUDITOR],
+        ["cota-governador", cotaGovernador, tetoAlternativo],
         ["cota-desembargador", cotaDesembargador, TETO_STF],
-        ["cota-teto", cotaTeto, comparacao.valor]
+        ["cota-teto", cotaTeto, tetoDaCotaCheia]
     ];
     const ativa = folhaAtual
         ? "folha"
-        : (Math.abs(entrada.tetoDaCota - TETO_DESEMBARGADOR) < 0.005
-            ? "cota-desembargador"
-            : (Math.abs(entrada.tetoDaCota - TETO_SP) < 0.005 ? "cota-governador" : "cota-teto"));
+        : (Math.abs(entrada.teto - TETO_SP) < 0.005 && Math.abs(entrada.tetoDaCota - TETO_SP) < 0.005
+            ? "cota-governador"
+            : (Math.abs(entrada.tetoDaCota - TETO_DESEMBARGADOR) < 0.005
+                ? "cota-desembargador"
+                : (Math.abs(entrada.tetoDaCota - TETO_SP) < 0.005
+                    ? "cota-governador"
+                    : "cota-teto")));
     for (const [id, folha, teto] of linhas) {
         document.getElementById(`cmp-${id}-cota`).textContent = numberToQuota(folha.valorCota);
         document.getElementById(`cmp-${id}-teto`).textContent = numberToRealArredondado(teto);
@@ -1132,7 +1141,36 @@ function atualizarAuxilioSaude() {
     }
 }
 
-const ANO_CONTRACHEQUE = 2026;
+const ANO_CONTRACHEQUE = 2027;
+// Decreto estadual nº 71.128/2026 e feriado municipal de 25/01. Sábados, domingos,
+// feriados e pontos facultativos não contam como dia efetivamente trabalhado
+// (Lei nº 7.524/1991, art. 2º; Decreto nº 34.064/1991, art. 4º, § 2º).
+const DIAS_SEM_EXPEDIENTE_SP_2027 = new Set([
+    "2027-01-01", "2027-01-25",
+    "2027-02-08", "2027-02-09", "2027-02-10",
+    "2027-03-26",
+    "2027-04-21",
+    "2027-05-01", "2027-05-27", "2027-05-28",
+    "2027-07-09",
+    "2027-09-06", "2027-09-07",
+    "2027-10-11", "2027-10-12", "2027-10-29",
+    "2027-11-01", "2027-11-02", "2027-11-15", "2027-11-20",
+    "2027-12-24", "2027-12-25", "2027-12-31"
+]);
+
+function diasTrabalhadosSpCapital(ano, mes) {
+    const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+    let dias = 0;
+    for (let dia = 1; dia <= ultimo; dia += 1) {
+        const data = new Date(Date.UTC(ano, mes - 1, dia));
+        const semana = data.getUTCDay();
+        if (semana === 0 || semana === 6) continue;
+        const iso = `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+        if (ano === 2027 && DIAS_SEM_EXPEDIENTE_SP_2027.has(iso)) continue;
+        dias += 1;
+    }
+    return dias;
+}
 const MESES_CURTOS_PORTAL = [
     "jan", "fev", "mar", "abr", "mai", "jun",
     "jul", "ago", "set", "out", "nov", "dez"
@@ -1145,6 +1183,7 @@ const MESES_NOMES_PORTAL = [
 const estadoPopupAnual = {
     mesFerias: 4, // Abril por padrão
     modo13: "12", // "12" (integral em dezembro) ou "1".."11" (50% no aniversário + quitação em dezembro)
+    incluirPrFerias13: false, // decisão judicial: PR na base do 13º e do terço de férias
     mesesAbertos: new Set()
 };
 
@@ -1212,11 +1251,15 @@ function calcularAnoContracheques(entrada, folhaBase) {
         (remuneracaoMensal + prMensal) - Math.max(remuneracaoMensal, entrada.teto)
     );
     const abatePrTrimestral = abatePrPorMes * 3;
+    // TJSP: a PR tem natureza remuneratória e integra o 13º e o terço de férias.
+    // Nas férias gozadas o mês já é pago pela remuneração habitual.
+    const prNaBaseFerias13 = estadoPopupAnual.incluirPrFerias13 ? prMensal : 0;
+    const baseFerias13 = remuneracaoMensal + prNaBaseFerias13;
 
     // 3. Férias (1/3 constitucional sobre a remuneração, pago no mês de férias — padrão: abril)
     // Tributação em separado na fonte (sem RPPS/Prevcom); usa o maior entre dependentes e desconto simplificado (R$ 607,20).
     const temFeriasNoAno = !aposentado && mesFerias >= 1 && mesFerias <= 12;
-    const brutoTercoFerias = temFeriasNoAno ? (remuneracaoMensal / 3) : 0;
+    const brutoTercoFerias = temFeriasNoAno ? (baseFerias13 / 3) : 0;
     const abateTercoFerias = Math.max(0, brutoTercoFerias - (entrada.teto / 3));
     const baseTercoFerias = brutoTercoFerias - abateTercoFerias;
     const deducaoIrrfFerias = Math.max(entrada.dependentesIRRF * 189.59, 607.20);
@@ -1225,7 +1268,7 @@ function calcularAnoContracheques(entrada, folhaBase) {
         : 0;
 
     // 4. 13º Salário (se houver adiantamento de 50% no aniversário, RPPS e Prevcom incidem na 1ª parcela e o saldo + IRRF em dezembro)
-    const bruto13Total = remuneracaoMensal;
+    const bruto13Total = baseFerias13;
     const abate13Total = Math.max(0, bruto13Total - entrada.teto);
     const base13Total = bruto13Total - abate13Total;
     const temAdiantamento13NoAno = mesAdiantamento13 >= 1 && mesAdiantamento13 <= 11;
@@ -1245,8 +1288,9 @@ function calcularAnoContracheques(entrada, folhaBase) {
         : 0;
 
     // 5. Indenizações separadas: Abono Permanência & Outras Indenizações (Transporte) e Auxílio Alimentação à parte
-    const outrasIndenizacoesMensal = folhaBase.auxilioTransporte;
-    const auxilioAlimentacaoMensal = folhaBase.vr;
+    const outrasIndenizacoesMensal = entrada.transporte === "nos"
+        ? 300 * VALOR_UFESP
+        : folhaBase.auxilioTransporte;
 
     const meses = [];
     for (let mes = 1; mes <= 12; mes += 1) {
@@ -1267,7 +1311,8 @@ function calcularAnoContracheques(entrada, folhaBase) {
         const pagamentosEventuaisMes = temPr ? prTrimestralBruta : 0;
         const licencaPremioIndenizadaMes = 0;
         const indenizacoesMes = outrasIndenizacoesMensal;
-        const auxilioAlimentacaoMes = auxilioAlimentacaoMensal;
+        const diasAlimentacaoMes = aposentado ? 0 : diasTrabalhadosSpCapital(ANO_CONTRACHEQUE, mes);
+        const auxilioAlimentacaoMes = diasAlimentacaoMes * VALOR_REFEICAO;
 
         const abatePrMes = temPr ? abatePrTrimestral : 0;
         const abateFeriasMes = eFerias ? abateTercoFerias : 0;
@@ -1325,6 +1370,7 @@ function calcularAnoContracheques(entrada, folhaBase) {
             pagamentosEventuais: pagamentosEventuaisMes,
             licencaPremio: licencaPremioIndenizadaMes,
             indenizacoes: indenizacoesMes,
+            diasAlimentacao: diasAlimentacaoMes,
             auxilioAlimentacao: auxilioAlimentacaoMes,
             abateRemuneracaoMensal,
             abatePrMes,
@@ -1349,6 +1395,7 @@ function calcularAnoContracheques(entrada, folhaBase) {
         acc.licencaPremio += m.licencaPremio;
         acc.indenizacoes += m.indenizacoes;
         acc.auxilioAlimentacao += m.auxilioAlimentacao;
+        acc.diasAlimentacao += m.diasAlimentacao;
         acc.redutorSalarial += m.redutorSalarial;
         acc.descontosTotal += m.descontosTotal;
         acc.remuneracaoLiquida += m.remuneracaoLiquida;
@@ -1360,6 +1407,7 @@ function calcularAnoContracheques(entrada, folhaBase) {
         licencaPremio: 0,
         indenizacoes: 0,
         auxilioAlimentacao: 0,
+        diasAlimentacao: 0,
         redutorSalarial: 0,
         descontosTotal: 0,
         remuneracaoLiquida: 0
@@ -1398,8 +1446,8 @@ function renderizarDetalheMesAnual(m, entrada, folhaBase, nomeFuncao) {
         !valorZerado(folhaBase.sextaParte) ? linhaFolhaAnual("+", "Sexta-Parte", folhaBase.sextaParte, "", "(1/6)") : "",
         linhaFolhaAnual("=", "Remuneração do mês", m.remuneracao, "fw-bold"),
         m.temPr ? linhaFolhaAnual("+", `Pagamentos Eventuais (PR ${m.trimPr}º tri)`, m.pagamentosEventuais, "text-primary fw-semibold", `(3 × ${folhaBase.prCotas} cotas)`) : "",
-        m.eFerias ? linhaFolhaAnual("+", "Férias (1/3)", m.feriasBrutoMes, "text-primary fw-semibold", "(terço constitucional)") : "",
-        (m.eAdiantamento13 || m.eQuitacao13) ? linhaFolhaAnual("+", "13º Salário", m.decimoBrutoPortalMes, "text-primary fw-semibold", m.eAdiantamento13 && !m.eQuitacao13 ? "(1ª parcela)" : "(quitação)") : "",
+        m.eFerias ? linhaFolhaAnual("+", "Férias (1/3)", m.feriasBrutoMes, "text-primary fw-semibold", estadoPopupAnual.incluirPrFerias13 ? "(terço constitucional com PR)" : "(terço constitucional)") : "",
+        (m.eAdiantamento13 || m.eQuitacao13) ? linhaFolhaAnual("+", "13º Salário", m.decimoBrutoPortalMes, "text-primary fw-semibold", `${m.eAdiantamento13 && !m.eQuitacao13 ? "(1ª parcela)" : "(quitação)"}${estadoPopupAnual.incluirPrFerias13 ? " · com PR" : ""}`) : "",
         !valorZerado(m.redutorSalarial) ? linhaFolhaAnual("−", "Redutor Salarial", m.redutorSalarial, "text-danger fw-semibold", "(abate-teto)") : ""
     ].join("");
 
@@ -1420,7 +1468,7 @@ function renderizarDetalheMesAnual(m, entrada, folhaBase, nomeFuncao) {
             ? linhaFolhaAnual("+", nomeTransporte, m.indenizacoes, "text-success", entrada.transporte === "nos" ? "(300 UFESPs)" : "(1.710 cotas)")
             : "",
         !folhaBase.semFuncao && !valorZerado(m.auxilioAlimentacao)
-            ? linhaFolhaAnual("+", "Auxílio Alimentação", m.auxilioAlimentacao, "text-success", `(${entrada.diasAlimentacao}d × R$ 55)`)
+            ? linhaFolhaAnual("+", "Auxílio Alimentação", m.auxilioAlimentacao, "text-success", `(${m.diasAlimentacao}d × R$ 80)`)
             : "",
         linhaFolhaAnual("=", "Total de Indenizações", m.indenizacoes + m.auxilioAlimentacao, "fw-bold text-success"),
         linhaFolhaAnual("=", `Remuneração Líquida em ${m.mesAno}`, m.remuneracaoLiquida, "folha-final")
@@ -1469,7 +1517,10 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
         const textoFerias = aposentado
             ? "Aposentado (sem 1/3 de férias)"
             : `Férias (1/3) em ${MESES_CURTOS_PORTAL[estadoPopupAnual.mesFerias - 1]}/${ANO_CONTRACHEQUE}`;
-        subtitulo.textContent = `${nomeCargo} · ${aposentado ? "Aposentado" : nomeFuncao} · PR trimestral (mar, jun, set e dez) · ${textoFerias}`;
+        const textoPr = estadoPopupAnual.incluirPrFerias13
+            ? " · PR na base do 13º e do 1/3"
+            : "";
+        subtitulo.textContent = `${nomeCargo} · ${aposentado ? "Aposentado" : nomeFuncao} · PR trimestral (mar, jun, set e dez) · ${textoFerias}${textoPr}`;
     }
 
     const listaMeses = meses;
@@ -1507,7 +1558,7 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
                 <td class="text-center${!valorZerado(m.pagamentosEventuais) ? " fw-semibold text-primary" : ""}">${numberToReal(m.pagamentosEventuais)}</td>
                 <td class="text-center">${numberToReal(m.licencaPremio)}</td>
                 <td class="text-center text-success">${numberToReal(m.indenizacoes)}</td>
-                <td class="text-center text-success">${numberToReal(m.auxilioAlimentacao)}</td>
+                <td class="text-center text-success">${numberToReal(m.auxilioAlimentacao)}<small class="portal-dias-alim">${m.diasAlimentacao}d</small></td>
                 <td class="text-center${!valorZerado(m.redutorSalarial) ? " portal-redutor-ativo" : ""}">${formatarRedutorPortal(m.redutorSalarial)}</td>
                 <td class="text-center fw-bold portal-liquido-cel">${numberToReal(m.remuneracaoLiquida)}</td>
             </tr>
@@ -1540,6 +1591,7 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
             <div class="portal-kpi sucesso">
                 <span>Auxílio Alimentação (ano)</span>
                 <strong>${numberToReal(totais.auxilioAlimentacao)}</strong>
+                <small>${totais.diasAlimentacao} dias em São Paulo capital</small>
             </div>
             <div class="portal-kpi perigo">
                 <span>Redutor Salarial (ano)</span>
@@ -1567,6 +1619,10 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
                         ${opcoesModo13}
                     </select>
                 </label>
+                <label class="portal-controle-item portal-controle-check">
+                    <input type="checkbox" id="checkPrFerias13Portal" class="form-check-input"${estadoPopupAnual.incluirPrFerias13 ? " checked" : ""}>
+                    <span>PR no 13º e no 1/3 de férias</span>
+                </label>
             </div>
             <div class="portal-controles-dir">
                 <button type="button" class="btn btn-outline-primary btn-sm" id="btnExpandirTodosPortal">
@@ -1574,6 +1630,9 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
                 </button>
             </div>
         </div>
+
+        <p class="portal-nota-judicial">Calendário de 2027 em São Paulo capital. O auxílio alimentação usa os dias efetivamente trabalhados: saem sábados, domingos, feriados (incluindo 25/01) e os pontos facultativos do Decreto nº 71.128/2026, inclusive a Quarta-feira de Cinzas. O recesso de fim de ano fica de fora, porque depende de revezamento.</p>
+        ${estadoPopupAnual.incluirPrFerias13 ? `<p class="portal-nota-judicial">A PR entra na base do 13º salário e do terço de férias, conforme a tese do TJSP de que a Participação nos Resultados tem natureza remuneratória. O mês de férias gozadas permanece na remuneração habitual.</p>` : ""}
 
         <div class="portal-card-tabela">
             <div class="portal-card-titulo">
@@ -1586,11 +1645,11 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
                         <tr>
                             <th class="text-start">Mês/Ano</th>
                             <th>Remuneração ${iconeInfoPortal("Soma mensal de Vencimento Base, Prêmio de Produtividade, Pró-Labore/Incorporação, Quinquênios e Sexta-Parte (sem a PR).")}</th>
-                            <th>Férias e<br>13º Salário ${iconeInfoPortal("Acréscimo constitucional de 1/3 de férias no mês escolhido (padrão: abril) e 13º salário.")}</th>
+                            <th>Férias e<br>13º Salário ${iconeInfoPortal(estadoPopupAnual.incluirPrFerias13 ? "Acréscimo de 1/3 de férias e 13º salário, com a PR na base conforme a decisão judicial do TJSP." : "Acréscimo constitucional de 1/3 de férias no mês escolhido (padrão: abril) e 13º salário.")}</th>
                             <th>Pagamentos<br>Eventuais ${iconeInfoPortal("Participação nos Resultados (PR) paga a cada 3 meses (março, junho, setembro e dezembro), acumulando as 3 competências do trimestre conforme Resoluções SFP.")}</th>
                             <th>Licença<br>Prêmio<br>Indenizada ${iconeInfoPortal("Valores pagos a título de conversão de licença-prêmio em pecúnia.")}</th>
                             <th>Abono<br>Permanência &amp;<br>Outras<br>Indenizações ${iconeInfoPortal("Verba indenizatória de transporte (Nos Conformes ou Adicional de Transporte), que não entra no teto nem no Imposto de Renda.")}</th>
-                            <th>Auxílio<br>Alimentação ${iconeInfoPortal("Auxílio Refeição / Alimentação indenizatório (R$ 55,00 por dia de trabalho efetivo), discriminado à parte.")}</th>
+                            <th>Auxílio<br>Alimentação ${iconeInfoPortal("R$ 80,00 por dia efetivamente trabalhado em São Paulo capital. Saem sábados, domingos, feriados e pontos facultativos do Decreto nº 71.128/2026.")}</th>
                             <th>Redutor<br>Salarial ${iconeInfoPortal("Abate-teto constitucional. Nos meses de pagamento da PR trimestral (mar, jun, set e dez), aplica o teto acumulado das 3 competências do trimestre.")}</th>
                             <th>Remuneração<br>Líquida ${iconeInfoPortal("Valor líquido final creditado no mês após o Redutor Salarial e todos os descontos obrigatórios (RPPS, SP-Prevcom, IRRF e saúde).")}</th>
                         </tr>
@@ -1606,7 +1665,7 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
                             <td class="text-center fw-bold text-primary">${numberToReal(totais.pagamentosEventuais)}</td>
                             <td class="text-center fw-bold">${numberToReal(totais.licencaPremio)}</td>
                             <td class="text-center fw-bold text-success">${numberToReal(totais.indenizacoes)}</td>
-                            <td class="text-center fw-bold text-success">${numberToReal(totais.auxilioAlimentacao)}</td>
+                            <td class="text-center fw-bold text-success">${numberToReal(totais.auxilioAlimentacao)}<small class="portal-dias-alim">${totais.diasAlimentacao}d</small></td>
                             <td class="text-center fw-bold text-danger">${formatarRedutorPortal(totais.redutorSalarial)}</td>
                             <td class="text-center fw-bold portal-liquido-total">${numberToReal(totais.remuneracaoLiquida)}</td>
                         </tr>
@@ -1628,6 +1687,14 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
     if (selModo13) {
         selModo13.addEventListener("change", () => {
             estadoPopupAnual.modo13 = selModo13.value;
+            atualizarContrachequeAnual(entradaAtual, folhaAtual);
+        });
+    }
+
+    const checkPrFerias13 = document.getElementById("checkPrFerias13Portal");
+    if (checkPrFerias13) {
+        checkPrFerias13.addEventListener("change", () => {
+            estadoPopupAnual.incluirPrFerias13 = checkPrFerias13.checked;
             atualizarContrachequeAnual(entradaAtual, folhaAtual);
         });
     }
@@ -1684,6 +1751,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const grupoCotaAcompanha = document.getElementById("grupoCotaAcompanha");
     const ajudaHibrido = document.getElementById("ajudaHibrido");
     if (tipoTeto && grupoTetoInformado) {
+        tipoTeto.value = "stf";
         const atualizarTetoInformado = () => {
             const hibrido = tipoTeto.value === "hibrido";
             grupoTetoInformado.classList.toggle("d-none", tipoTeto.value !== "informado");
@@ -1731,19 +1799,27 @@ document.addEventListener("DOMContentLoaded", () => {
             const linha = evento.target.closest("[data-cenario]");
             if (!linha) return;
             if (linha.dataset.cenario === "folha") {
-                document.getElementById("tipoTeto").value = "sp";
+                document.getElementById("tipoTeto").value = "stf";
                 document.getElementById("cotaAcompanhaTeto").value = "0";
                 document.getElementById("tipoTeto").dispatchEvent(new Event("change"));
             } else if (linha.dataset.cenario === "cota-desembargador") {
                 document.getElementById("tipoTeto").value = "hibrido";
                 document.getElementById("tipoTeto").dispatchEvent(new Event("change"));
+            } else if (linha.dataset.cenario === "cota-governador") {
+                const informado = tetoEmComparacao && tetoEmComparacao.tipo === "informado";
+                document.getElementById("tipoTeto").value = informado ? "informado" : "sp";
+                if (informado) {
+                    document.getElementById("tetoInformado").value = String(tetoEmComparacao.valor);
+                }
+                document.getElementById("cotaAcompanhaTeto").value = "0";
+                document.getElementById("tipoTeto").dispatchEvent(new Event("change"));
             } else if (tetoEmComparacao) {
-                const tipo = tetoEmComparacao.tipo === "hibrido" ? "stf" : tetoEmComparacao.tipo;
+                const tipo = tetoEmComparacao.tipo === "informado" ? "informado" : "stf";
                 document.getElementById("tipoTeto").value = tipo;
                 if (tipo === "informado") {
                     document.getElementById("tetoInformado").value = String(tetoEmComparacao.valor);
                 }
-                document.getElementById("cotaAcompanhaTeto").value = linha.dataset.cenario === "cota-teto" ? "1" : "0";
+                document.getElementById("cotaAcompanhaTeto").value = "1";
                 document.getElementById("tipoTeto").dispatchEvent(new Event("change"));
             }
             calcSallary();

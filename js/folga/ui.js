@@ -78,7 +78,7 @@
             abonadas: num("abonadas", 0, 0, 6),
             eleitoral: num("eleitoral", 0, 0, 10),
             escala: num("escala", 0, 0, 15),
-            ufesp: num("ufesp", 38.5, 1, 1000),
+            ufesp: num("ufesp", 40.07, 1, 1000),
             pr: num("prValor", 12000, 0, 1000000),
             maxDil: num("maxDil", 1, 1, 6),
             city: document.getElementById("city").value,
