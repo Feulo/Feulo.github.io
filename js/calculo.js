@@ -1245,12 +1245,20 @@ function calcularAnoContracheques(entrada, folhaBase) {
     // Conforme art. 33, § 1º da LC 1.059/2008, Resolução SF 92/2018 e Resoluções SFP trimestrais.
     const prMensal = folhaBase.pr;
     const prTrimestralBruta = prMensal * 3;
-    // Em cada mês do trimestre, a PR respeita a margem até o teto mensal
-    const abatePrPorMes = Math.max(
-        0,
-        (remuneracaoMensal + prMensal) - Math.max(remuneracaoMensal, entrada.teto)
+    // Em cada mês do trimestre, a PR respeita a margem até o teto mensal.
+    // A PR de março/2027 paga o 4º trimestre de 2026, ainda sob o teto do governador.
+    const abatePrTrimestralNoTeto = (teto) => {
+        const abatePrPorMes = Math.max(
+            0,
+            (remuneracaoMensal + prMensal) - Math.max(remuneracaoMensal, teto)
+        );
+        return abatePrPorMes * 3;
+    };
+    const tetoDaPrPagaEm = (mes) => (
+        ANO_CONTRACHEQUE === 2027 && mes === 3
+            ? Math.min(entrada.teto, TETO_SP)
+            : entrada.teto
     );
-    const abatePrTrimestral = abatePrPorMes * 3;
     // TJSP: a PR tem natureza remuneratória e integra o 13º e o terço de férias.
     // Nas férias gozadas o mês já é pago pela remuneração habitual.
     const prNaBaseFerias13 = estadoPopupAnual.incluirPrFerias13 ? prMensal : 0;
@@ -1314,7 +1322,8 @@ function calcularAnoContracheques(entrada, folhaBase) {
         const diasAlimentacaoMes = aposentado ? 0 : diasTrabalhadosSpCapital(ANO_CONTRACHEQUE, mes);
         const auxilioAlimentacaoMes = diasAlimentacaoMes * VALOR_REFEICAO;
 
-        const abatePrMes = temPr ? abatePrTrimestral : 0;
+        const tetoPrMes = temPr ? tetoDaPrPagaEm(mes) : entrada.teto;
+        const abatePrMes = temPr ? abatePrTrimestralNoTeto(tetoPrMes) : 0;
         const abateFeriasMes = eFerias ? abateTercoFerias : 0;
         const abate13Mes =
             (eAdiantamento13 ? abateAdiantamento13 : 0) +
@@ -1351,7 +1360,12 @@ function calcularAnoContracheques(entrada, folhaBase) {
         if (eFerias) badges.push({ texto: "Férias (1/3)", classe: "badge-ferias" });
         if (eAdiantamento13) badges.push({ texto: "1ª parc. 13º", classe: "badge-13" });
         if (eQuitacao13) badges.push({ texto: temAdiantamento13NoAno ? "2ª parc. 13º" : "13º Salário", classe: "badge-13" });
-        if (temPr) badges.push({ texto: `PR ${trimPr}º Tri`, classe: "badge-pr" });
+        if (temPr) {
+            badges.push({
+                texto: mes === 3 ? "PR 4º tri/2026" : `PR ${trimPr - 1}º tri/2027`,
+                classe: "badge-pr"
+            });
+        }
 
         meses.push({
             mes,
@@ -1359,6 +1373,7 @@ function calcularAnoContracheques(entrada, folhaBase) {
             nomeMes,
             trimPr,
             temPr,
+            tetoPrMes,
             eFerias,
             eAdiantamento13,
             eQuitacao13,
@@ -1445,7 +1460,7 @@ function renderizarDetalheMesAnual(m, entrada, folhaBase, nomeFuncao) {
         !valorZerado(folhaBase.qq) ? linhaFolhaAnual("+", "Quinquênios", folhaBase.qq, "", `(${(folhaBase.aliquotaQq * 100).toFixed(0)}%)`) : "",
         !valorZerado(folhaBase.sextaParte) ? linhaFolhaAnual("+", "Sexta-Parte", folhaBase.sextaParte, "", "(1/6)") : "",
         linhaFolhaAnual("=", "Remuneração do mês", m.remuneracao, "fw-bold"),
-        m.temPr ? linhaFolhaAnual("+", `Pagamentos Eventuais (PR ${m.trimPr}º tri)`, m.pagamentosEventuais, "text-primary fw-semibold", `(3 × ${folhaBase.prCotas} cotas)`) : "",
+        m.temPr ? linhaFolhaAnual("+", `Pagamentos Eventuais (PR ${m.mes === 3 ? "4º tri/2026" : `${m.trimPr - 1}º tri/2027`})`, m.pagamentosEventuais, "text-primary fw-semibold", `(3 × ${folhaBase.prCotas} cotas · teto ${numberToReal(m.tetoPrMes)})`) : "",
         m.eFerias ? linhaFolhaAnual("+", "Férias (1/3)", m.feriasBrutoMes, "text-primary fw-semibold", estadoPopupAnual.incluirPrFerias13 ? "(terço constitucional com PR)" : "(terço constitucional)") : "",
         (m.eAdiantamento13 || m.eQuitacao13) ? linhaFolhaAnual("+", "13º Salário", m.decimoBrutoPortalMes, "text-primary fw-semibold", `${m.eAdiantamento13 && !m.eQuitacao13 ? "(1ª parcela)" : "(quitação)"}${estadoPopupAnual.incluirPrFerias13 ? " · com PR" : ""}`) : "",
         !valorZerado(m.redutorSalarial) ? linhaFolhaAnual("−", "Redutor Salarial", m.redutorSalarial, "text-danger fw-semibold", "(abate-teto)") : ""
@@ -1478,7 +1493,7 @@ function renderizarDetalheMesAnual(m, entrada, folhaBase, nomeFuncao) {
         <div class="portal-detalhe-box">
             <div class="portal-detalhe-topo">
                 <strong>Detalhamento do Contracheque — ${m.nomeMes} de ${ANO_CONTRACHEQUE} (${m.mesAno})</strong>
-                <span class="text-muted small">Cota de pagamento: ${numberToQuota(folhaBase.valorCota)} · Teto: ${numberToReal(entrada.teto)}</span>
+                <span class="text-muted small">Cota de pagamento: ${numberToQuota(folhaBase.valorCota)} · Teto: ${numberToReal(entrada.teto)}${m.temPr && Math.abs(m.tetoPrMes - entrada.teto) > 0.005 ? ` · Teto da PR: ${numberToReal(m.tetoPrMes)}` : ""}</span>
             </div>
             <div class="portal-detalhe-grid">
                 <section class="portal-detalhe-card">
@@ -1632,6 +1647,7 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
         </div>
 
         <p class="portal-nota-judicial">Calendário de 2027 em São Paulo capital. O auxílio alimentação usa os dias efetivamente trabalhados: saem sábados, domingos, feriados (incluindo 25/01) e os pontos facultativos do Decreto nº 71.128/2026, inclusive a Quarta-feira de Cinzas. O recesso de fim de ano fica de fora, porque depende de revezamento.</p>
+        <p class="portal-nota-judicial">A PR de março/2027 paga o 4º trimestre de 2026 e usa o teto do governador (R$ 36.301,53). As PRs de junho, setembro e dezembro referem-se a trimestres de 2027 e usam o teto escolhido no formulário.</p>
         ${estadoPopupAnual.incluirPrFerias13 ? `<p class="portal-nota-judicial">A PR entra na base do 13º salário e do terço de férias, conforme a tese do TJSP de que a Participação nos Resultados tem natureza remuneratória. O mês de férias gozadas permanece na remuneração habitual.</p>` : ""}
 
         <div class="portal-card-tabela">
@@ -1646,11 +1662,11 @@ function atualizarContrachequeAnual(entrada, folhaBase) {
                             <th class="text-start">Mês/Ano</th>
                             <th>Remuneração ${iconeInfoPortal("Soma mensal de Vencimento Base, Prêmio de Produtividade, Pró-Labore/Incorporação, Quinquênios e Sexta-Parte (sem a PR).")}</th>
                             <th>Férias e<br>13º Salário ${iconeInfoPortal(estadoPopupAnual.incluirPrFerias13 ? "Acréscimo de 1/3 de férias e 13º salário, com a PR na base conforme a decisão judicial do TJSP." : "Acréscimo constitucional de 1/3 de férias no mês escolhido (padrão: abril) e 13º salário.")}</th>
-                            <th>Pagamentos<br>Eventuais ${iconeInfoPortal("Participação nos Resultados (PR) paga a cada 3 meses (março, junho, setembro e dezembro), acumulando as 3 competências do trimestre conforme Resoluções SFP.")}</th>
+                            <th>Pagamentos<br>Eventuais ${iconeInfoPortal("Participação nos Resultados (PR) paga a cada 3 meses. Em março/2027 entra o 4º trimestre de 2026, com o teto do governador. Junho, setembro e dezembro pagam os trimestres de 2027.")}</th>
                             <th>Licença<br>Prêmio<br>Indenizada ${iconeInfoPortal("Valores pagos a título de conversão de licença-prêmio em pecúnia.")}</th>
                             <th>Abono<br>Permanência &amp;<br>Outras<br>Indenizações ${iconeInfoPortal("Verba indenizatória de transporte (Nos Conformes ou Adicional de Transporte), que não entra no teto nem no Imposto de Renda.")}</th>
                             <th>Auxílio<br>Alimentação ${iconeInfoPortal("R$ 80,00 por dia efetivamente trabalhado em São Paulo capital. Saem sábados, domingos, feriados e pontos facultativos do Decreto nº 71.128/2026.")}</th>
-                            <th>Redutor<br>Salarial ${iconeInfoPortal("Abate-teto constitucional. Nos meses de pagamento da PR trimestral (mar, jun, set e dez), aplica o teto acumulado das 3 competências do trimestre.")}</th>
+                            <th>Redutor<br>Salarial ${iconeInfoPortal("Abate-teto constitucional. Na PR de março/2027 o teto é o do governador, porque o pagamento refere-se ao 4º trimestre de 2026. Nas demais PRs de 2027 vale o teto do formulário.")}</th>
                             <th>Remuneração<br>Líquida ${iconeInfoPortal("Valor líquido final creditado no mês após o Redutor Salarial e todos os descontos obrigatórios (RPPS, SP-Prevcom, IRRF e saúde).")}</th>
                         </tr>
                     </thead>
